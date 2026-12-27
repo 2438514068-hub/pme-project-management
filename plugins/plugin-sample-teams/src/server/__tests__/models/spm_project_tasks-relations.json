@@ -1,0 +1,51 @@
+{
+  "name": "spm_project_tasks",
+  "fields": [
+    {
+      "name": "work_package",
+      "title": "所属工作包",
+      "interface": "m2o",
+      "target": "spm_work_packages",
+      "foreignKey": "workPackageId",
+      "targetKey": "id",
+      "targetTitleField": "title",
+      "reverseField": {
+        "name": "tasks",
+        "title": "所属工作包关联",
+        "interface": "o2m",
+        "target": "spm_project_tasks",
+        "foreignKey": "workPackageId",
+        "sourceKey": "id",
+        "targetKey": "id"
+      }
+    },
+    {
+      "name": "predecessor",
+      "title": "前置任务",
+      "interface": "m2o",
+      "target": "spm_project_tasks",
+      "foreignKey": "predecessorId",
+      "targetKey": "id",
+      "targetTitleField": "task_name"
+    },
+    {
+      "name": "task_progress",
+      "title": "实际进度",
+      "interface": "number",
+      "validators": [
+        {
+          "name": "min",
+          "args": {
+            "limit": 0
+          }
+        },
+        {
+          "name": "max",
+          "args": {
+            "limit": 100
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "name": "spm_deliverables",
+  "title": "工作包交付物",
+  "template": "general",
+  "fields": [
+    {
+      "name": "title",
+      "title": "交付物名称",
+      "interface": "input",
+      "validators": [
+        "required"
+      ]
+    },
+    {
+      "name": "description",
+      "title": "提交说明",
+      "interface": "textarea"
+    },
+    {
+      "name": "external_url",
+      "title": "交付链接",
+      "interface": "url"
+    },
+    {
+      "name": "submitted_date",
+      "title": "提交日期",
+      "interface": "dateOnly"
+    },
+    {
+      "name": "status",
+      "title": "交付状态",
+      "interface": "select",
+      "enum": [
+        {
+          "value": "draft",
+          "label": "准备中",
+          "color": "default"
+        },
+        {
+          "value": "submitted",
+          "label": "已提交",
+          "color": "blue"
+        },
+        {
+          "value": "completed",
+          "label": "已完成",
+          "color": "green"
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "createdBy": true,
+    "updatedBy": true
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "spm_kpi_updates",
+  "fields": [
+    {
+      "name": "kpi",
+      "title": "所属指标",
+      "interface": "m2o",
+      "target": "spm_kpis",
+      "foreignKey": "kpiId",
+      "targetKey": "id",
+      "targetTitleField": "title",
+      "reverseField": {
+        "name": "updates",
+        "title": "所属指标关联",
+        "interface": "o2m",
+        "target": "spm_kpi_updates",
+        "foreignKey": "kpiId",
+        "sourceKey": "id",
+        "targetKey": "id"
+      }
+    },
+    {
+      "name": "project_link",
+      "title": "项目贡献记录",
+      "interface": "m2o",
+      "target": "spm_project_kpis",
+      "foreignKey": "projectLinkId",
+      "targetKey": "id",
+      "targetTitleField": "title"
+    }
+  ]
+}

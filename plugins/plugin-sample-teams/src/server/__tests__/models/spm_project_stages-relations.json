@@ -1,0 +1,32 @@
+{
+  "name": "spm_project_stages",
+  "fields": [
+    {
+      "name": "project",
+      "title": "所属项目",
+      "interface": "m2o",
+      "target": "spm_projects",
+      "foreignKey": "project_id",
+      "targetKey": "id",
+      "targetTitleField": "project_name",
+      "reverseField": {
+        "name": "stages",
+        "title": "所属项目关联",
+        "interface": "o2m",
+        "target": "spm_project_stages",
+        "foreignKey": "project_id",
+        "sourceKey": "id",
+        "targetKey": "id"
+      }
+    },
+    {
+      "name": "owner",
+      "title": "阶段负责人",
+      "interface": "m2o",
+      "target": "users",
+      "foreignKey": "ownerId",
+      "targetKey": "id",
+      "targetTitleField": "nickname"
+    }
+  ]
+}

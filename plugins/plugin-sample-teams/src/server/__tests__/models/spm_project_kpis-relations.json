@@ -1,0 +1,41 @@
+{
+  "name": "spm_project_kpis",
+  "fields": [
+    {
+      "name": "project",
+      "title": "支撑项目",
+      "interface": "m2o",
+      "target": "spm_projects",
+      "foreignKey": "project_id",
+      "targetKey": "id",
+      "targetTitleField": "project_name",
+      "reverseField": {
+        "name": "kpi_links",
+        "title": "支撑项目关联",
+        "interface": "o2m",
+        "target": "spm_project_kpis",
+        "foreignKey": "project_id",
+        "sourceKey": "id",
+        "targetKey": "id"
+      }
+    },
+    {
+      "name": "kpi",
+      "title": "关联指标",
+      "interface": "m2o",
+      "target": "spm_kpis",
+      "foreignKey": "kpiId",
+      "targetKey": "id",
+      "targetTitleField": "title",
+      "reverseField": {
+        "name": "project_links",
+        "title": "关联指标关联",
+        "interface": "o2m",
+        "target": "spm_project_kpis",
+        "foreignKey": "kpiId",
+        "sourceKey": "id",
+        "targetKey": "id"
+      }
+    }
+  ]
+}

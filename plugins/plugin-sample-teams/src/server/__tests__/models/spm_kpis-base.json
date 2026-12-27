@@ -1,0 +1,105 @@
+{
+  "name": "spm_kpis",
+  "title": "样品项目KPI台账",
+  "template": "general",
+  "fields": [
+    {
+      "name": "title",
+      "title": "指标名称",
+      "interface": "input",
+      "validators": [
+        "required"
+      ]
+    },
+    {
+      "name": "year",
+      "title": "年度",
+      "interface": "integer",
+      "defaultValue": 2026
+    },
+    {
+      "name": "departmentLevel",
+      "title": "部门级别",
+      "interface": "integer",
+      "defaultValue": 2
+    },
+    {
+      "name": "weight",
+      "title": "权重",
+      "interface": "number",
+      "validators": [
+        {
+          "name": "min",
+          "args": {
+            "limit": 0
+          }
+        },
+        {
+          "name": "max",
+          "args": {
+            "limit": 100
+          }
+        }
+      ]
+    },
+    {
+      "name": "metric_definition",
+      "title": "指标口径",
+      "interface": "textarea"
+    },
+    {
+      "name": "target_value",
+      "title": "目标值",
+      "interface": "textarea"
+    },
+    {
+      "name": "expected_delivery",
+      "title": "预期交付",
+      "interface": "textarea"
+    },
+    {
+      "name": "actual_value",
+      "title": "实际达成",
+      "interface": "textarea"
+    },
+    {
+      "name": "achievement",
+      "title": "人工确认达成率",
+      "interface": "number",
+      "validators": [
+        {
+          "name": "min",
+          "args": {
+            "limit": 0
+          }
+        },
+        {
+          "name": "max",
+          "args": {
+            "limit": 10000
+          }
+        }
+      ]
+    },
+    {
+      "name": "agreement_note",
+      "title": "汇总及确认说明",
+      "interface": "textarea"
+    },
+    {
+      "name": "report_date",
+      "title": "填报日期",
+      "interface": "dateOnly"
+    },
+    {
+      "name": "active",
+      "title": "启用",
+      "interface": "checkbox",
+      "defaultValue": true
+    }
+  ],
+  "settings": {
+    "createdBy": true,
+    "updatedBy": true
+  }
+}

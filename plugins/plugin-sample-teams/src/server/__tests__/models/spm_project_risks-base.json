@@ -1,0 +1,105 @@
+{
+  "name": "spm_project_risks",
+  "title": "项目风险登记册",
+  "template": "general",
+  "fields": [
+    {
+      "name": "title",
+      "title": "风险标题",
+      "interface": "input",
+      "validators": [
+        "required"
+      ]
+    },
+    {
+      "name": "description",
+      "title": "风险描述",
+      "interface": "textarea"
+    },
+    {
+      "name": "severity",
+      "title": "影响程度",
+      "interface": "select",
+      "enum": [
+        {
+          "value": "low",
+          "label": "低",
+          "color": "green"
+        },
+        {
+          "value": "medium",
+          "label": "中",
+          "color": "orange"
+        },
+        {
+          "value": "high",
+          "label": "高",
+          "color": "red"
+        }
+      ]
+    },
+    {
+      "name": "strategy",
+      "title": "应对策略",
+      "interface": "textarea"
+    },
+    {
+      "name": "due_date",
+      "title": "应对截止",
+      "interface": "dateOnly"
+    },
+    {
+      "name": "status",
+      "title": "处置状态",
+      "interface": "select",
+      "enum": [
+        {
+          "value": "open",
+          "label": "待处理",
+          "color": "red"
+        },
+        {
+          "value": "mitigating",
+          "label": "应对中",
+          "color": "orange"
+        },
+        {
+          "value": "closed",
+          "label": "已关闭",
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "review_status",
+      "title": "主管查看",
+      "interface": "select",
+      "enum": [
+        {
+          "value": "pending",
+          "label": "待查看",
+          "color": "orange"
+        },
+        {
+          "value": "seen",
+          "label": "已查看",
+          "color": "green"
+        }
+      ]
+    },
+    {
+      "name": "review_note",
+      "title": "主管意见",
+      "interface": "textarea"
+    },
+    {
+      "name": "reviewed_at",
+      "title": "查看时间",
+      "interface": "datetime"
+    }
+  ],
+  "settings": {
+    "createdBy": true,
+    "updatedBy": true
+  }
+}

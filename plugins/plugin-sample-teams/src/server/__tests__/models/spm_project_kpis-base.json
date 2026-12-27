@@ -1,0 +1,69 @@
+{
+  "name": "spm_project_kpis",
+  "title": "项目KPI独立贡献",
+  "template": "general",
+  "fields": [
+    {
+      "name": "target_value",
+      "title": "本项目贡献目标",
+      "interface": "textarea"
+    },
+    {
+      "name": "actual_value",
+      "title": "本项目实际贡献",
+      "interface": "textarea"
+    },
+    {
+      "name": "achievement",
+      "title": "独立填报达成率",
+      "interface": "number",
+      "validators": [
+        {
+          "name": "min",
+          "args": {
+            "limit": 0
+          }
+        },
+        {
+          "name": "max",
+          "args": {
+            "limit": 10000
+          }
+        }
+      ]
+    },
+    {
+      "name": "weight",
+      "title": "贡献权重",
+      "interface": "number",
+      "validators": [
+        {
+          "name": "min",
+          "args": {
+            "limit": 0
+          }
+        },
+        {
+          "name": "max",
+          "args": {
+            "limit": 100
+          }
+        }
+      ]
+    },
+    {
+      "name": "agreement_note",
+      "title": "人工确认说明",
+      "interface": "textarea"
+    },
+    {
+      "name": "report_date",
+      "title": "填报日期",
+      "interface": "dateOnly"
+    }
+  ],
+  "settings": {
+    "createdBy": true,
+    "updatedBy": true
+  }
+}

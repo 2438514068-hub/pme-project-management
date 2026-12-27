@@ -1,0 +1,24 @@
+{
+  "name": "@nocobase/plugin-sample-teams",
+  "version": "0.9.0",
+  "main": "dist/server/index.js",
+  "dependencies": {},
+  "peerDependencies": {
+    "@nocobase/server": "2.x"
+  },
+  "displayName": "Sample team management",
+  "displayName.zh-CN": "样品小组与代理人管理",
+  "description": "Scoped group leadership, delegation and project assignment for the sample project portal.",
+  "description.zh-CN": "小组与项目成员协作、KPI独立填报、阶段工作包、交付附件、风险与关键变更通知。",
+  "files": [
+    "dist",
+    "server.js",
+    "server.d.ts",
+    "README.md"
+  ],
+  "nocobase": {
+    "supportedVersions": [
+      "2.x"
+    ]
+  }
+}

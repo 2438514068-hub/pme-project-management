@@ -1,0 +1,23 @@
+{
+  "name": "spm_deliverable_files",
+  "fields": [
+    {
+      "name": "deliverable",
+      "title": "所属交付物",
+      "interface": "m2o",
+      "target": "spm_deliverables",
+      "foreignKey": "deliverableId",
+      "targetKey": "id",
+      "targetTitleField": "title",
+      "reverseField": {
+        "name": "files",
+        "title": "所属交付物关联",
+        "interface": "o2m",
+        "target": "spm_deliverable_files",
+        "foreignKey": "deliverableId",
+        "sourceKey": "id",
+        "targetKey": "id"
+      }
+    }
+  ]
+}

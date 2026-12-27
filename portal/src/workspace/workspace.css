@@ -1,0 +1,41 @@
+.dw-bar{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:.65rem 1rem;border-bottom:1px solid var(--border,#dde3ed);background:var(--card,#fff);color:var(--foreground,#16304c);flex-shrink:0}.dw-brand{font-size:.85rem;font-weight:700;white-space:nowrap}.dw-bar nav{display:flex;gap:.3rem;overflow:auto}.dw-bar nav a{padding:.3rem .5rem;font-size:.73rem;white-space:nowrap;border-radius:.3rem}.dw-bar nav a:hover{background:var(--muted,#f1f4f8)}.dw-context{display:flex;gap:.5rem;margin-left:auto;font-size:.68rem;flex-wrap:wrap}.dw-context label{display:flex;align-items:center;gap:.35rem}.dw-context select{max-width:190px;padding:.3rem;border:1px solid var(--border,#dde3ed);border-radius:.3rem;background:var(--background,#fff);color:inherit}.dw-page{max-width:1280px;margin:auto;color:var(--foreground,#16304c);padding:1rem}.dw-page h1{font-size:1.7rem;font-weight:700;margin-bottom:.7rem}.dw-page h2{font-size:1rem;font-weight:650}.dw-eyebrow{font-size:.7rem;color:var(--muted-foreground,#61728a)}.dw-subtitle{font-size:.84rem;color:var(--muted-foreground,#61728a);margin-bottom:1.5rem}.dw-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.2rem 0}.dw-module-grid>a,.dw-panel{border:1px solid var(--border,#dde3ed);border-radius:.6rem;padding:1.3rem;background:var(--card,#fff)}.dw-module-grid>a p,.dw-panel>p{font-size:.78rem;line-height:1.8;color:var(--muted-foreground,#61728a);margin:.6rem 0}.dw-module-grid>a>span{font-size:.75rem;color:var(--primary,#235299)}.dw-note{font-size:.77rem;padding:.7rem 1rem;background:var(--muted,#f1f4f8);border-left:3px solid var(--primary,#235299)}.dw-panel{margin-bottom:1rem;min-width:0}.dw-work-list>a{display:flex;justify-content:space-between;gap:1rem;padding:.7rem 0;border-bottom:1px solid var(--border,#dde3ed);font-size:.8rem}.dw-work-list small{font-size:.7rem;color:var(--muted-foreground,#61728a)}.dw-audit-row{display:flex;gap:.75rem;align-items:center;padding:1rem 0;border-bottom:1px solid var(--border,#dde3ed);font-size:.78rem}.dw-audit-row>div{flex:1;min-width:0}.dw-audit-row p{color:var(--muted-foreground,#61728a);margin:.3rem 0;font-size:.72rem}.dw-page select,.dw-page input{border:1px solid var(--border,#dde3ed);padding:.5rem;border-radius:.3rem;background:var(--background,#fff);max-width:100%;color:inherit}.dw-page button{padding:.5rem .8rem;border-radius:.3rem;background:var(--primary,#235299);color:var(--primary-foreground,#fff);font-size:.75rem;white-space:nowrap}.dw-page button:disabled{opacity:.5}.dw-org-form{display:flex;gap:1rem;flex-wrap:wrap;align-items:end}.dw-org-form label{display:flex;flex-direction:column;gap:.4rem;font-size:.75rem}.dw-panel ul{padding-left:1.2rem;list-style:disc;font-size:.8rem;line-height:2}@media(max-width:900px){.dw-context{margin-left:0}.dw-bar{gap:.5rem}.dw-bar nav{order:2;width:100%}}@media(max-width:640px){.dw-module-grid{grid-template-columns:minmax(0,1fr)}.dw-context select{max-width:140px}.dw-page{padding:.5rem}.dw-audit-row{align-items:stretch;flex-direction:column}.dw-work-list>a{flex-direction:column;gap:.3rem}}
+
+
+.dw-bar {
+  padding: 12px clamp(16px, 2vw, 28px);
+  gap: 12px 20px;
+}
+.dw-brand { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; }
+.dw-context { margin-left: auto; gap: 12px; font-size: .8125rem; }
+.dw-context label { gap: 8px; }
+.dw-context select {
+  min-width: 108px;
+  min-height: 34px;
+  padding: 5px 9px;
+  border-radius: 6px;
+}
+.dw-bar[data-filtered="true"] { background: var(--app-accent-soft); }
+.dw-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--app-border);
+  background: var(--app-surface);
+  color: var(--app-accent);
+  font: inherit;
+  font-weight: 500;
+  padding: 6px 12px;
+  min-height: 34px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.dw-reset:hover { background: var(--app-accent-soft); }
+.milestone-picker { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--app-border); border-radius: 8px; }
+.milestone-picker label { display: flex; align-items: center; gap: 8px; font-size: .875rem; }
+.milestone-picker input[type=checkbox] { width: 16px; height: 16px; flex: 0 0 auto; }
+@media(max-width: 640px) {
+  .dw-bar { gap: 8px 12px; padding: 10px 14px; }
+  .dw-context { margin-left: 0; gap: 10px; }
+  .dw-context select { min-width: 0; max-width: 110px; }
+}

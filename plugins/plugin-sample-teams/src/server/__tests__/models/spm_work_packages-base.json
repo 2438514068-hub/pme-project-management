@@ -1,0 +1,96 @@
+{
+  "name": "spm_work_packages",
+  "title": "项目工作包",
+  "template": "general",
+  "fields": [
+    {
+      "name": "title",
+      "title": "工作包名称",
+      "interface": "input",
+      "validators": [
+        "required"
+      ]
+    },
+    {
+      "name": "order_no",
+      "title": "WBS顺序",
+      "interface": "integer",
+      "defaultValue": 1
+    },
+    {
+      "name": "start_date",
+      "title": "计划开始",
+      "interface": "dateOnly"
+    },
+    {
+      "name": "due_date",
+      "title": "计划完成",
+      "interface": "dateOnly"
+    },
+    {
+      "name": "status",
+      "title": "状态",
+      "interface": "select",
+      "enum": [
+        {
+          "value": "planned",
+          "label": "未开始",
+          "color": "default"
+        },
+        {
+          "value": "in_progress",
+          "label": "进行中",
+          "color": "blue"
+        },
+        {
+          "value": "completed",
+          "label": "已完成",
+          "color": "green"
+        },
+        {
+          "value": "paused",
+          "label": "已暂停",
+          "color": "orange"
+        }
+      ]
+    },
+    {
+      "name": "progress",
+      "title": "人工进度",
+      "interface": "number",
+      "validators": [
+        {
+          "name": "min",
+          "args": {
+            "limit": 0
+          }
+        },
+        {
+          "name": "max",
+          "args": {
+            "limit": 100
+          }
+        }
+      ]
+    },
+    {
+      "name": "expected_delivery",
+      "title": "交付要求",
+      "interface": "textarea"
+    },
+    {
+      "name": "acceptance_criteria",
+      "title": "交付标准",
+      "interface": "textarea"
+    },
+    {
+      "name": "description",
+      "title": "工作包说明",
+      "interface": "textarea"
+    }
+  ],
+  "settings": {
+    "createdBy": true,
+    "updatedBy": true
+  }
+}

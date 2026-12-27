@@ -1,0 +1,41 @@
+{
+  "name": "spm_kpis",
+  "fields": [
+    {
+      "name": "department",
+      "title": "负责小组",
+      "interface": "m2o",
+      "target": "departments",
+      "foreignKey": "departmentId",
+      "targetKey": "id",
+      "targetTitleField": "title"
+    },
+    {
+      "name": "owner",
+      "title": "指标负责人",
+      "interface": "m2o",
+      "target": "users",
+      "foreignKey": "ownerId",
+      "targetKey": "id",
+      "targetTitleField": "nickname"
+    },
+    {
+      "name": "parent_kpi",
+      "title": "上级指标",
+      "interface": "m2o",
+      "target": "spm_kpis",
+      "foreignKey": "parentKpiId",
+      "targetKey": "id",
+      "targetTitleField": "title",
+      "reverseField": {
+        "name": "child_kpis",
+        "title": "上级指标关联",
+        "interface": "o2m",
+        "target": "spm_kpis",
+        "foreignKey": "parentKpiId",
+        "sourceKey": "id",
+        "targetKey": "id"
+      }
+    }
+  ]
+}

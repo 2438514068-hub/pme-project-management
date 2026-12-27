@@ -1,0 +1,32 @@
+import { expect, test } from '@playwright/test';
+import { loadPortalE2EEnvironment, requirePortalE2ECredentials, resolvePortalTestURL } from './support';
+
+const environment = loadPortalE2EEnvironment();
+test('工作概况切换项目任务、钻取指标与切换趋势周期', async ({ page }) => {
+  const credentials = requirePortalE2ECredentials(environment);
+  await page.goto(resolvePortalTestURL(environment, '/login'));
+  await page.getByLabel(/用户名|Username or email/, { exact: true }).fill(credentials.account);
+  await page.getByLabel(/密码|Password/, { exact: true }).fill(credentials.password);
+  await page.getByRole('button', { name: /登录|Sign in/, exact: true }).click();
+  await expect.poll(() => new URL(page.url()).pathname).not.toMatch(/\/(?:login|signin)\/?$/);
+  await page.goto(resolvePortalTestURL(environment, '/overview'));
+  await expect(page.getByRole('heading', { name: '工作概况' })).toBeVisible();
+  await expect(page.locator('#overview-metrics')).toBeVisible();
+  await page.getByRole('button', { name: /按时完成率/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByLabel('趋势统计周期').selectOption('12');
+  await expect(page.locator('.dashboard-month')).toHaveCount(12);
+  await expect(page.getByLabel('当前查看范围', { exact: true })).toBeVisible();
+  await page.getByRole('group', { name: '统计周期', exact: true }).getByRole('button', { name: '季度', exact: true }).click();
+  await expect(page.getByRole('group', { name: '统计周期', exact: true }).getByRole('button', { name: '季度', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '查看任务指标' }).click();
+  await expect(page.getByLabel('任务指标', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '任务交付趋势' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '统计周期', exact: true }).getByRole('button', { name: '季度', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('group', { name: '统计周期', exact: true }).getByRole('button', { name: '自定义', exact: true }).click();
+  await page.getByLabel('开始日期', { exact: true }).fill('2026-12-31');
+  await page.getByLabel('结束日期', { exact: true }).fill('2026-12-01');
+  await expect(page.getByRole('alert').filter({ hasText: '请选择有效' })).toBeVisible();
+  await expect(page.locator('#overview-metrics')).toHaveCount(0);
+});

@@ -1,0 +1,41 @@
+{
+  "name": "spm_deliverables",
+  "fields": [
+    {
+      "name": "project",
+      "title": "所属项目",
+      "interface": "m2o",
+      "target": "spm_projects",
+      "foreignKey": "project_id",
+      "targetKey": "id",
+      "targetTitleField": "project_name",
+      "reverseField": {
+        "name": "deliverables",
+        "title": "所属项目关联",
+        "interface": "o2m",
+        "target": "spm_deliverables",
+        "foreignKey": "project_id",
+        "sourceKey": "id",
+        "targetKey": "id"
+      }
+    },
+    {
+      "name": "work_package",
+      "title": "所属工作包",
+      "interface": "m2o",
+      "target": "spm_work_packages",
+      "foreignKey": "workPackageId",
+      "targetKey": "id",
+      "targetTitleField": "title",
+      "reverseField": {
+        "name": "deliverables",
+        "title": "所属工作包关联",
+        "interface": "o2m",
+        "target": "spm_deliverables",
+        "foreignKey": "workPackageId",
+        "sourceKey": "id",
+        "targetKey": "id"
+      }
+    }
+  ]
+}

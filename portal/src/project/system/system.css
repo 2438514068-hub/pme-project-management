@@ -1,0 +1,236 @@
+.system-filters,
+.system-item-heading,
+.system-line {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.system-filters {
+  margin: 1rem 0;
+}
+.system-filters input,
+.system-filters select {
+  max-width: 100%;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--background);
+}
+.system-item-heading h2,
+.system-item-heading h3,
+.system-item-heading h4 {
+  margin-right: auto;
+}
+.system-item-heading {
+  margin-bottom: 0.6rem;
+}
+.system-item {
+  padding: 1rem;
+  margin: 0.75rem 0;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+.system-item p,
+.system-delivery p {
+  white-space: pre-wrap;
+  margin: 0.5rem 0;
+}
+.system-item small,
+.system-table small {
+  color: var(--muted-foreground);
+}
+.system-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+}
+.system-table {
+  width: 100%;
+  min-width: 800px;
+  text-align: left;
+  font-size: 0.875rem;
+}
+.system-table th,
+.system-table td {
+  padding: 0.8rem 1rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+.system-table small {
+  display: block;
+  margin-top: 0.2rem;
+}
+.system-table a {
+  font-weight: 600;
+  color: var(--primary);
+}
+.system-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.system-rate {
+  font-size: 2rem;
+  color: var(--primary);
+}
+.system-history {
+  border-bottom: 1px solid var(--border);
+  padding: 0.75rem 0;
+}
+.system-history summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.system-history-values {
+  background: var(--muted);
+  padding: 0.75rem;
+  margin-top: 0.6rem;
+  overflow-wrap: anywhere;
+}
+.system-stage,
+.system-package {
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  margin: 1rem 0;
+  overflow: hidden;
+}
+.system-stage > summary,
+.system-package > summary {
+  padding: 0.8rem;
+  background: var(--muted);
+  cursor: pointer;
+}
+.system-stage summary span,
+.system-package summary span {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  margin-left: 0.75rem;
+}
+.system-indent {
+  padding: 0.75rem 1rem;
+}
+.system-delivery {
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  border-left: 3px solid var(--primary);
+  background: var(--muted);
+}
+.system-line {
+  justify-content: space-between;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.system-line span {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+.system-upload {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  margin: 0.5rem 0;
+}
+.system-upload input {
+  max-width: 100%;
+}
+.project-nav-tabs {
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+.project-nav-tabs button {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .system-cards {
+    grid-template-columns: 1fr;
+  }
+  .system-indent {
+    padding: 0.6rem;
+  }
+  .system-stage summary span,
+  .system-package summary span {
+    display: block;
+    margin: 0.4rem 0 0;
+  }
+  .system-item-heading {
+    align-items: flex-start;
+  }
+  .system-filters > * {
+    flex: 1;
+    min-width: 130px;
+  }
+}
+
+.canonical-kpi-grid {
+  margin: 1rem 0;
+}
+.canonical-kpi-card {
+  min-width: 0;
+  padding: 1.2rem;
+}
+.canonical-kpi-card header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.canonical-kpi-card h2 {
+  font-size: 1rem;
+  font-weight: 650;
+  margin: 0.3rem 0 1rem;
+  overflow-wrap: anywhere;
+}
+.canonical-kpi-card small,
+.canonical-kpi-values dt {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.canonical-kpi-rating {
+  white-space: nowrap;
+  font-size: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  padding: 0.2rem 0.4rem;
+  background: var(--muted);
+}
+.canonical-kpi-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.5rem 0 1rem;
+}
+.canonical-kpi-values dd {
+  font-size: 1.45rem;
+  font-weight: 650;
+  margin-top: 0.35rem;
+}
+.canonical-kpi-card footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  font-size: 0.8rem;
+}
+.canonical-kpi-card a {
+  color: var(--primary);
+}
+.canonical-kpi-history {
+  margin-top: 1.5rem;
+}
+@media (max-width: 420px) {
+  .canonical-kpi-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

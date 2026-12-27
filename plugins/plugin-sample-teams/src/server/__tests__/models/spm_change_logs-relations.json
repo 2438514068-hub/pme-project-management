@@ -1,0 +1,32 @@
+{
+  "name": "spm_change_logs",
+  "fields": [
+    {
+      "name": "project",
+      "title": "所属项目",
+      "interface": "m2o",
+      "target": "spm_projects",
+      "foreignKey": "project_id",
+      "targetKey": "id",
+      "targetTitleField": "project_name"
+    },
+    {
+      "name": "kpi",
+      "title": "所属KPI",
+      "interface": "m2o",
+      "target": "spm_kpis",
+      "foreignKey": "kpiId",
+      "targetKey": "id",
+      "targetTitleField": "title"
+    },
+    {
+      "name": "actor",
+      "title": "操作人",
+      "interface": "m2o",
+      "target": "users",
+      "foreignKey": "actorId",
+      "targetKey": "id",
+      "targetTitleField": "nickname"
+    }
+  ]
+}

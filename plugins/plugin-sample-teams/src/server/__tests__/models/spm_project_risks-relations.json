@@ -1,0 +1,68 @@
+{
+  "name": "spm_project_risks",
+  "fields": [
+    {
+      "name": "project",
+      "title": "所属项目",
+      "interface": "m2o",
+      "target": "spm_projects",
+      "foreignKey": "project_id",
+      "targetKey": "id",
+      "targetTitleField": "project_name",
+      "reverseField": {
+        "name": "risks",
+        "title": "所属项目关联",
+        "interface": "o2m",
+        "target": "spm_project_risks",
+        "foreignKey": "project_id",
+        "sourceKey": "id",
+        "targetKey": "id"
+      }
+    },
+    {
+      "name": "stage",
+      "title": "关联阶段",
+      "interface": "m2o",
+      "target": "spm_project_stages",
+      "foreignKey": "stageId",
+      "targetKey": "id",
+      "targetTitleField": "title"
+    },
+    {
+      "name": "work_package",
+      "title": "关联工作包",
+      "interface": "m2o",
+      "target": "spm_work_packages",
+      "foreignKey": "workPackageId",
+      "targetKey": "id",
+      "targetTitleField": "title"
+    },
+    {
+      "name": "deliverable",
+      "title": "关联交付物",
+      "interface": "m2o",
+      "target": "spm_deliverables",
+      "foreignKey": "deliverableId",
+      "targetKey": "id",
+      "targetTitleField": "title"
+    },
+    {
+      "name": "owner",
+      "title": "风险负责人",
+      "interface": "m2o",
+      "target": "users",
+      "foreignKey": "ownerId",
+      "targetKey": "id",
+      "targetTitleField": "nickname"
+    },
+    {
+      "name": "reviewer",
+      "title": "查看主管",
+      "interface": "m2o",
+      "target": "users",
+      "foreignKey": "reviewerId",
+      "targetKey": "id",
+      "targetTitleField": "nickname"
+    }
+  ]
+}

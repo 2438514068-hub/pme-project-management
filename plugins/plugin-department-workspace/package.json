@@ -1,0 +1,15 @@
+{
+  "name": "@nocobase/plugin-department-workspace",
+  "version": "0.2.0",
+  "main": "dist/server/index.js",
+  "dependencies": {},
+  "peerDependencies": {
+    "@nocobase/client": "2.x",
+    "@nocobase/client-v2": "2.x",
+    "@nocobase/server": "2.x",
+    "@nocobase/test": "2.x"
+  },
+  "displayName": "Department workspace",
+  "displayName.zh-CN": "部门协作底座",
+  "description.zh-CN": "四级组织、部门数据范围、统一上下文与迁移映射。"
+}

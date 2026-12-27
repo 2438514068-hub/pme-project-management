@@ -1,0 +1,26 @@
+{
+  "name": "spm_kpi_updates",
+  "title": "KPI填报历史",
+  "template": "general",
+  "fields": [
+    {
+      "name": "kind",
+      "title": "记录类型",
+      "interface": "input"
+    },
+    {
+      "name": "snapshot",
+      "title": "填报快照",
+      "interface": "json"
+    },
+    {
+      "name": "changed_fields",
+      "title": "修改字段",
+      "interface": "json"
+    }
+  ],
+  "settings": {
+    "createdBy": true,
+    "updatedBy": true
+  }
+}

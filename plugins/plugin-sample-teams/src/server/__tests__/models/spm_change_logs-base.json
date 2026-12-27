@@ -1,0 +1,56 @@
+{
+  "name": "spm_change_logs",
+  "title": "项目修改记录",
+  "template": "general",
+  "fields": [
+    {
+      "name": "resource",
+      "title": "记录类型",
+      "interface": "input"
+    },
+    {
+      "name": "record_id",
+      "title": "记录ID",
+      "interface": "input"
+    },
+    {
+      "name": "action",
+      "title": "操作",
+      "interface": "input"
+    },
+    {
+      "name": "before_values",
+      "title": "修改前",
+      "interface": "json"
+    },
+    {
+      "name": "after_values",
+      "title": "修改后",
+      "interface": "json"
+    },
+    {
+      "name": "changed_fields",
+      "title": "修改字段",
+      "interface": "json"
+    },
+    {
+      "name": "critical",
+      "title": "关键变更",
+      "interface": "checkbox"
+    },
+    {
+      "name": "notification_status",
+      "title": "通知状态",
+      "interface": "input"
+    },
+    {
+      "name": "notification_reason",
+      "title": "通知说明",
+      "interface": "textarea"
+    }
+  ],
+  "settings": {
+    "createdBy": true,
+    "updatedBy": true
+  }
+}

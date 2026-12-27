@@ -1,0 +1,27 @@
+{
+  "name": "spm_projects",
+  "fields": [
+    {
+      "name": "project_type",
+      "title": "项目类型",
+      "interface": "select",
+      "enum": [
+        {
+          "value": "special",
+          "label": "专项项目",
+          "color": "blue"
+        },
+        {
+          "value": "kpi",
+          "label": "KPI项目",
+          "color": "purple"
+        }
+      ]
+    },
+    {
+      "name": "project_source",
+      "title": "项目来源",
+      "interface": "input"
+    }
+  ]
+}
