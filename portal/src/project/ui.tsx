@@ -29,6 +29,7 @@ import {
   progress,
   messageOf,
 } from './domain';
+import { SearchSelect } from './SearchSelect';
 export { Button, CanAccess };
 export function Status({
   value,
@@ -222,7 +223,7 @@ export function FilterSelect({
   label: string;
 }) {
   return (
-    <select
+    <SearchSelect
       aria-label={label}
       className="filter-select"
       value={value}
@@ -234,7 +235,7 @@ export function FilterSelect({
           {v}
         </option>
       ))}
-    </select>
+    </SearchSelect>
   );
 }
 export function Pager({

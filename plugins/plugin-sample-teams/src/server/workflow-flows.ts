@@ -8,6 +8,7 @@ import { resolve, basename } from 'node:path';
 import { QueryTypes, type Transaction } from 'sequelize';
 import { TeamError, TASK_COLUMNS, MILESTONE_COLUMNS, PROJECT_COLUMNS, validateProjectValues, validateProjectCompletion, validateWorkValues } from './policy';
 import type { Values } from './policy';
+import { shanghaiWorkDay, synchronizeActualWorkDates } from './actual-work-dates';
 
 type Row = Record<string, unknown>;
 type Decision = 'approve' | 'reject';
@@ -24,11 +25,7 @@ const parsed = (value: unknown): unknown => {
   try { return JSON.parse(value); } catch { return value; }
 };
 const json = (value: unknown) => (value == null ? null : JSON.stringify(value));
-const localDate = (value: Date) => {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value);
-  const part = (type: string) => parts.find((item) => item.type === type)?.value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
-};
+const localDate = shanghaiWorkDay;
 function plain(value: unknown): unknown {
   if (value instanceof Date) return localDate(value);
   if (Array.isArray(value)) return value.map(plain);
@@ -118,9 +115,9 @@ export class WorkflowFlowsService {
   }
   private async accounts(transaction?: Transaction) {
     const rows = await this.select<Row>(
-      `SELECT u.id, u.nickname AS name, s.employee_no
+      `SELECT u.id, COALESCE(NULLIF(TRIM(s.name),''),NULLIF(TRIM(u.nickname),''),u.username) AS name, s.employee_no
        FROM users u JOIN spm_staff_permissions s ON s.user_id = u.id
-       WHERE s.active = 1 ORDER BY u.nickname, u.id`,
+       WHERE s.active = 1 ORDER BY name, s.employee_no, u.id`,
       {},
       transaction,
     );
@@ -217,7 +214,7 @@ export class WorkflowFlowsService {
     return Boolean(staff[0]);
   }
   private normalizeTaskChanges(original: Values, old: Row) {
-    if (oldCompleted(old) && ('task_status' in original || 'completed_date' in original)) {
+    if (oldCompleted(old) && (('task_status' in original && original.task_status !== 'completed') || ('completed_date' in original && !original.completed_date))) {
       throw new TeamError('A completed task cannot be reopened through an ordinary change', 409);
     }
     const changes: Values = {};
@@ -225,15 +222,26 @@ export class WorkflowFlowsService {
     for (const [key, value] of Object.entries(original)) {
       if (!policyKeys.includes(key)) throw new TeamError('This field cannot be changed', 403);
       if (['project_id', 'progress_evidence', 'completion_evidence'].includes(key)) throw new TeamError('This field cannot be changed through this route', 403);
-      if (['task_status', 'completed_date'].includes(key) && (value === null || value === '')) {
-        if (old.completed_date || old.task_status === 'completed') throw new TeamError('A completed task cannot be reopened in this phase', 409);
-        continue;
-      }
+      if (key === 'task_status' && (value === null || value === '')) continue;
       const column = snakeAliases[key] || key;
-      if (!different(old[column], value)) continue;
-      changes[column] = value;
+      const normalized = ['actual_start_date','completed_date'].includes(key) && value === '' ? null : value;
+      if (!different(old[column], normalized)) continue;
+      changes[column] = normalized;
     }
     return changes;
+  }
+  private async validateTaskAssignmentChanges(task: Row, changes: Values, transaction: Transaction) {
+    if (!('task_owner_id' in changes) && !('deputy_owner_id' in changes)) return;
+    const assignment = { ...task, ...changes };
+    if ('task_owner_id' in changes && !(await this.activeEmployeeExists(assignment.task_owner_id, transaction))) {
+      throw new TeamError('Choose an active task owner with a bound personnel account', 409);
+    }
+    if ('deputy_owner_id' in changes && assignment.deputy_owner_id != null && !(await this.activeEmployeeExists(assignment.deputy_owner_id, transaction))) {
+      throw new TeamError('Choose an active task deputy with a bound personnel account', 409);
+    }
+    if (assignment.deputy_owner_id != null && text(assignment.task_owner_id) === text(assignment.deputy_owner_id)) {
+      throw new TeamError('The deputy owner must be different from the task owner', 400);
+    }
   }
   private hasEvidenceFile(file: Row) {
     const name = text(file.filename);
@@ -295,15 +303,17 @@ export class WorkflowFlowsService {
       if (!['PME', 'CF', 'CB', 'M/P'].includes(text(task.process_code)) || !['C', 'E', 'N', 'Q'].includes(text(task.region_code))) throw new TeamError('Set and verify the task process and region before submitting');
       const active = await this.select(`SELECT id FROM spm_task_workflow_cases WHERE task_id = :id AND status = 'pending' LIMIT 1`, { id: task.id }, transaction);
       if (active[0]) throw new TeamError('This task already has a pending request', 409);
-      const changes = this.normalizeTaskChanges(raw, rowOf(task));
-      const completion = changes.completed_date != null || changes.task_status === 'completed';
+      const old = rowOf(task);
+      const changes = synchronizeActualWorkDates('task',old,this.normalizeTaskChanges(raw,old));
+      if (oldCompleted(old) && changes.task_status && changes.task_status !== 'completed') throw new TeamError('A completed task cannot be reopened through an ordinary change', 409);
+      const completion = (!oldCompleted(old) && changes.task_status === 'completed') || (oldCompleted(old) && changes.completed_date != null && evidenceIds.length > 0);
       if (completion) {
-        if (!changes.completed_date && !oldCompleted(rowOf(task))) throw new TeamError('An actual completion date is required');
         if (!evidenceIds.length) throw new TeamError('At least one valid completion evidence file is required');
         changes.task_status = 'completed'; changes.task_progress = 100;
       }
       if (!Object.keys(changes).length) throw new TeamError('There are no actual changes to submit');
-      validateWorkValues('task', rowOf(task), changes);
+      validateWorkValues('task', old, changes);
+      await this.validateTaskAssignmentChanges(task, changes, transaction);
       await this.finalApprover(project, actor.id, transaction);
       const seniors = (await this.seniorUsers(task, transaction)).filter(id => id !== actor.id);
       if (!seniors.length) throw new TeamError('No qualified process and region senior is assigned to this task scope');
@@ -338,8 +348,8 @@ export class WorkflowFlowsService {
   private async taskAccess(caseRow: Row, actor: Awaited<ReturnType<WorkflowFlowsService['actor']>>, transaction?: Transaction) {
     if (Number(caseRow.applicant_id) === actor.id) return true;
     if (actor.profile && ['manager', 'pmo'].includes(text(actor.profile.admin_role))) return true;
-    const project = (await this.select(`SELECT project_owner_id FROM spm_projects WHERE id = :id`, { id: caseRow.project_id }, transaction))[0];
-    if (Number(project?.project_owner_id) === actor.id) return true;
+    const project = (await this.select(`SELECT project_owner_id, project_deputy_owner_id FROM spm_projects WHERE id = :id`, { id: caseRow.project_id }, transaction))[0];
+    if (Number(project?.project_owner_id) === actor.id || Number(project?.project_deputy_owner_id) === actor.id) return true;
     const node = await this.select(`SELECT id FROM spm_task_workflow_nodes WHERE case_id = :id AND assignee_id = :uid LIMIT 1`, { id: caseRow.id, uid: actor.id }, transaction);
     const event = await this.select(`SELECT id FROM spm_task_workflow_events WHERE case_id = :id AND (actor_id = :uid OR target_user_id = :uid) LIMIT 1`, { id: caseRow.id, uid: actor.id }, transaction);
     return Boolean(node[0] || event[0]);
@@ -419,7 +429,12 @@ export class WorkflowFlowsService {
           await this.queue(`task:${caseRow.id}:project_owner:${ownerId}:seniors_completed`, ownerId, '任务申请待最终审批', `「${text(task.task_name)}」已完成资深会签，请你审批。`, this.linkForTask(task, project), transaction);
         }
       } else if (node.stage === 'project_owner') {
-        const requested = parsed(caseRow.requested_data) as Row;
+        const originalRequested = parsed(caseRow.requested_data) as Row;
+        const old = rowOf(task);
+        const submittedDay = shanghaiWorkDay(caseRow.created_at instanceof Date ? caseRow.created_at : new Date(String(caseRow.created_at)));
+        const requested = synchronizeActualWorkDates('task',old,originalRequested,submittedDay);
+        if (oldCompleted(old) && requested.task_status && requested.task_status !== 'completed') throw new TeamError('A completed task cannot be reopened through an ordinary change',409);
+        if (!oldCompleted(old) && requested.task_status === 'completed' && caseRow.kind !== 'completion') throw new TeamError('A completion request with evidence is required',409);
         if (caseRow.kind === 'completion') {
           requested.task_progress = 100;
           const ids = parsed(caseRow.completion_evidence);
@@ -429,7 +444,8 @@ export class WorkflowFlowsService {
             if (!file || Number(file.created_by_id)!==Number(caseRow.applicant_id) || !this.hasEvidenceFile(file)) throw new TeamError('Completion evidence unavailable', 409);
           }
         }
-        validateWorkValues('task', rowOf(task), requested);
+        validateWorkValues('task', old, requested);
+        await this.validateTaskAssignmentChanges(task, requested, transaction);
         const columns = Object.keys(requested);
         if (!columns.length) throw new TeamError('The request has no changes to apply', 409);
         for (const column of columns) if (!(TASK_COLUMNS as readonly string[]).includes(column)) throw new TeamError('The request contains an unsupported field', 400);
@@ -437,6 +453,7 @@ export class WorkflowFlowsService {
         const replacements: Values = { now: stamp, updated_by_id: actor.id, id: task.id };
         columns.forEach((column) => { replacements[column] = requested[column] === undefined ? null : requested[column]; });
         await this.run(`UPDATE spm_project_tasks SET ${assignments}, updated_at = :now, updated_by_id = :updated_by_id WHERE id = :id`, replacements, transaction);
+        if (different(originalRequested,requested)) await this.run('UPDATE spm_task_workflow_cases SET requested_data=:data WHERE id=:id', {data:json(requested),id:caseRow.id}, transaction);
         if (caseRow.kind === 'completion') {
           const evidence = parsed(caseRow.completion_evidence) as unknown[];
           for (const fileId of Array.isArray(evidence) ? evidence : []) {
@@ -699,7 +716,7 @@ export class WorkflowFlowsService {
   }
 }
 
-function oldCompleted(row: Row) { return Boolean(row.completed_date) || row.task_status === 'completed'; }
+function oldCompleted(row: Row) { return row.task_status === 'completed'; }
 
 
 

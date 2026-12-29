@@ -7,7 +7,7 @@ import { ListSortPanel } from './ListSortPanel';
 import { DisplayFieldsPanel } from './DisplayFieldsPanel';
 import { useDisplayFields } from './display-preferences-api';
 import { useListPreferences } from './list-preferences-api';
-import { defaultDisplayFields, type DisplayField } from './display-fields';
+import { defaultDisplayFields, upgradeDefaultDisplayFields, type DisplayField } from './display-fields';
 import { listSortFields, parseListSort, serializeListSort, stableListSort } from './list-sort';
 import { projectGroupFields } from './project-grouping';
 import { parseGrouping, serializeGrouping, type RecordGroup } from './record-grouping';
@@ -64,22 +64,20 @@ function projectContext(p: Project) {
     .join(' · ');
 }
 
-function ProjectDeadline({ project, card = false, currentDay }: { project: Project; card?: boolean; currentDay: string }) {
+function ProjectDeadline({ project, currentDay }: { project: Project; currentDay: string }) {
   const { actual_end_date, planned_end_date } = project;
   const overdue = effectiveProjectState(project, currentDay) === 'overdue';
-  const label = actual_end_date ? '实际结束' : '计划结束';
   return (
     <span className="project-deadline">
-      {card && <span>{label}</span>}
       <span className={overdue ? 'overdue' : ''}>
-        {!card && (actual_end_date ? '实际 ' : '计划 ')}
+        {actual_end_date ? '实际 ' : '计划 '}
         {dateLabel(actual_end_date || planned_end_date)}
       </span>
     </span>
   );
 }
 
-function downloadCsv(rows: Project[], currentDay: string) {
+function downloadCsv(rows: Project[], currentDay: string, actualDates: { start: boolean; end: boolean }) {
   const header = [
     '项目编号',
     '项目名称',
@@ -94,6 +92,8 @@ function downloadCsv(rows: Project[], currentDay: string) {
     '负责人',
     '计划开始日期',
     '计划结束日期',
+    ...(actualDates.start ? ['实际开始日期'] : []),
+    ...(actualDates.end ? ['实际结束日期'] : []),
     '剩余天数',
     '重要紧急程度',
     '预算',
@@ -114,6 +114,8 @@ function downloadCsv(rows: Project[], currentDay: string) {
       p.project_owner?.nickname || p.project_owner?.username || '',
       dateLabel(p.start_date),
       dateLabel(p.planned_end_date),
+      ...(actualDates.start ? [p.actual_start_date ? dateLabel(p.actual_start_date) : ''] : []),
+      ...(actualDates.end ? [p.actual_end_date ? dateLabel(p.actual_end_date) : ''] : []),
       remaining == null ? '' : String(remaining),
       p.priority_level ? projectPriorityLabel(p.priority_level) : '',
       p.budget_amount == null ? '' : String(p.budget_amount),
@@ -168,9 +170,12 @@ function ProjectList() {
   const listDefaults: DisplayField[] = [
     { key: 'name', label: '项目', locked: true },
     { key: 'status', label: '状态', defaultVisible: true },
-    { key: 'owner', label: '负责人', defaultVisible: true },
+    { key: 'owner', label: '项目PM', defaultVisible: true },
     { key: 'progress', label: '进度', defaultVisible: true },
-    { key: 'end', label: '结束日期', defaultVisible: true },
+    { key: 'start', label: '计划开始日期', defaultVisible: true },
+    { key: 'plannedEnd', label: '计划结束日期', defaultVisible: true },
+    { key: 'actualStart', label: '实际开始日期', defaultVisible: true },
+    { key: 'actualEnd', label: '实际结束日期', defaultVisible: true },
     { key: 'remaining', label: '剩余天数', defaultVisible: true },
     { key: 'priority', label: '重要紧急程度', defaultVisible: true },
   ];
@@ -181,31 +186,40 @@ function ProjectList() {
     { key: 'location', label: '制程/区域', defaultVisible: true },
     { key: 'objective', label: '项目目标', defaultVisible: true },
     { key: 'progress', label: '进度', defaultVisible: true },
-    { key: 'owner', label: '负责人', defaultVisible: true },
+    { key: 'owner', label: '项目PM', defaultVisible: true },
     { key: 'number', label: '项目编号', defaultVisible: true },
-    { key: 'end', label: '结束日期', defaultVisible: true },
+    { key: 'start', label: '计划开始日期', defaultVisible: true },
+    { key: 'plannedEnd', label: '计划结束日期', defaultVisible: true },
+    { key: 'actualStart', label: '实际开始日期', defaultVisible: true },
+    { key: 'actualEnd', label: '实际结束日期', defaultVisible: true },
     { key: 'remaining', label: '剩余天数', defaultVisible: true },
   ];
   const extraFields: DisplayField[] = [
+    { key: 'deputy', label: '项目PM_副手' },
     { key: 'number', label: '项目编号' }, { key: 'location', label: '制程/区域' },
     { key: 'type', label: '项目类型' }, { key: 'source', label: '项目来源' },
     { key: 'objective', label: '项目目标' }, { key: 'background', label: '项目背景' },
     { key: 'benefit', label: '项目收益' }, { key: 'budget', label: '预算金额' },
-    { key: 'start', label: '计划开始日期' }, { key: 'plannedEnd', label: '计划结束日期' },
-    { key: 'actualStart', label: '实际开始日期' }, { key: 'actualEnd', label: '实际结束日期' },
+    { key: 'end', label: '结束日期（计划/实际）' },
   ];
   const permissions: Record<string, string[]> = {
+    deputy: ['project_deputy_owner_id'],
     status: ['project_status'], owner: ['project_owner_id'], progress: ['project_progress'], end: ['planned_end_date', 'actual_end_date'], remaining: ['planned_end_date', 'project_status'], priority: ['priority_level'],
     number: ['project_no'], location: ['process_code', 'region_code'], type: ['project_type'], source: ['project_source'], objective: ['project_objective'], background: ['project_background'], benefit: ['project_benefit'], budget: ['budget_amount'], start: ['start_date'], plannedEnd: ['planned_end_date'], actualStart: ['actual_start_date'], actualEnd: ['actual_end_date'],
   };
   const defaults = layout === 'grid' ? cardDefaults : listDefaults;
   const displayFields = [...defaults, ...extraFields.filter(field => !defaults.some(item => item.key === field.key))].filter(field => field.locked || (readable(...(permissions[field.key] || [])) && (field.key !== 'type' || can({ resource: 'spm_project_types', action: 'list', field: 'name' }))));
-  const display = useDisplayFields(`projects-${layout}`, displayFields);
+  const personalDisplay = useDisplayFields(`projects-${layout}`, displayFields);
+  const priorDefaults = layout === 'grid'
+    ? ['name', 'status', 'priority', 'location', 'objective', 'progress', 'owner', 'number', 'end', 'remaining']
+    : ['name', 'status', 'owner', 'progress', 'end', 'remaining', 'priority'];
+  const display = { ...personalDisplay, visible: upgradeDefaultDisplayFields(personalDisplay.visible, displayFields, priorDefaults) };
   const defaultCard = JSON.stringify(display.visible) === JSON.stringify(defaultDisplayFields(cardDefaults));
   const fieldValue = (p: Project, key: string) => {
     switch (key) {
       case 'status': return <Status type="project" value={p.project_status} plannedEnd={p.planned_end_date} />;
       case 'owner': return <Avatar person={p.project_owner} />;
+      case 'deputy': return <Avatar person={p.project_deputy_owner} />;
       case 'progress': return p.project_progress == null ? '未填报' : <Progress value={p.project_progress} />;
       case 'end': return <ProjectDeadline project={p} currentDay={currentDay} />;
       case 'remaining': return <RemainingDays plannedDate={p.planned_end_date} status={p.project_status} currentDay={currentDay} />;
@@ -219,9 +233,9 @@ function ProjectList() {
       case 'benefit': return p.project_benefit || '—';
       case 'budget': return p.budget_amount == null ? '—' : String(p.budget_amount);
       case 'start': return dateLabel(p.start_date);
-      case 'plannedEnd': return dateLabel(p.planned_end_date);
-      case 'actualStart': return dateLabel(p.actual_start_date);
-      case 'actualEnd': return dateLabel(p.actual_end_date);
+      case 'plannedEnd': return <span className={effectiveProjectState(p, currentDay) === 'overdue' ? 'overdue' : ''}>{dateLabel(p.planned_end_date)}</span>;
+      case 'actualStart': return p.actual_start_date ? dateLabel(p.actual_start_date) : '未填写';
+      case 'actualEnd': return p.actual_end_date ? dateLabel(p.actual_end_date) : '未填写';
       default: return null;
     }
   };
@@ -233,7 +247,7 @@ function ProjectList() {
     sort: '-updatedAt',
     sorters: stableListSort(sorting.rules.length ? sorting.rules : [{ field: 'updatedAt', order: 'desc' }]),
     sortDay: currentDay,
-    appends: ['project_owner', 'project_type'],
+    appends: ['project_owner', 'project_deputy_owner', 'project_type'],
     filters: [
       ...projectStateFilters(status, currentDay),
       ...buildTaskRuleFilters(advanced.state,currentDay,projectFilterFields),
@@ -280,7 +294,9 @@ function ProjectList() {
           {p.project_no && <span className="project-code">{p.project_no}</span>}
         </div>
         <footer>
-          <ProjectDeadline project={p} card currentDay={currentDay} />
+          <div className="project-card-dates">
+            {(['start', 'plannedEnd', 'actualStart', 'actualEnd'] as const).map(key => <div key={key}><span>{cardDefaults.find(field => field.key === key)?.label}</span><strong>{fieldValue(p, key)}</strong></div>)}
+          </div>
           <AclField resource={R.projects} action="list" field="planned_end_date">
             <RemainingDays plannedDate={p.planned_end_date} status={p.project_status} currentDay={currentDay} />
           </AclField>
@@ -346,7 +362,7 @@ function ProjectList() {
                 : undefined
         }
       >
-        <Button variant="outline" disabled={!items.length} onClick={() => downloadCsv(items, currentDay)}>
+        <Button variant="outline" disabled={!items.length} onClick={() => downloadCsv(items, currentDay, { start: readable('actual_start_date'), end: readable('actual_end_date') })}>
           <Download size={15} />
           导出台账
         </Button>

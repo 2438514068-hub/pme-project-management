@@ -4,6 +4,7 @@ import { useAI } from '@/extensions/nocobase-ai';
 import { toast } from 'sonner';
 import { PageTitle, Section, Field } from './ui';
 import { nameOf, type Person } from './domain';
+import { SearchSelect } from './SearchSelect';
 export default function Preferences() {
   const { data: user } = useGetIdentity<Person>(),
     ai = useAI();
@@ -30,7 +31,7 @@ export default function Preferences() {
         <Section title="显示偏好">
           <div className="preferences-fields">
             <Field label="任务默认视图">
-              <select
+              <SearchSelect
                 aria-label="任务默认视图"
                 value={values.taskView || 'list'}
                 onChange={(e) => save('taskView', e.target.value)}
@@ -39,17 +40,17 @@ export default function Preferences() {
                 <option value="board">看板</option>
                 <option value="calendar">日历</option>
                 <option value="timeline">时间轴</option>
-              </select>
+              </SearchSelect>
             </Field>
             <Field label="列表密度">
-              <select
+              <SearchSelect
                 aria-label="列表密度"
                 value={values.density || 'normal'}
                 onChange={(e) => save('density', e.target.value)}
               >
                 <option value="normal">舒适</option>
                 <option value="compact">紧凑</option>
-              </select>
+              </SearchSelect>
             </Field>
             <p>显示偏好保存在当前浏览器，适用于你的账号。</p>
           </div>

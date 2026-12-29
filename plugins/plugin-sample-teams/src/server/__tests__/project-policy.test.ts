@@ -80,6 +80,15 @@ test('project progress uses a 0 to 1 range and priority accepts the four stored 
   assert.throws(() => validateProjectValues({ priority_level: 'critical' }), TeamError);
 });
 
+test('partial project date changes validate against saved dates without blocking unrelated updates', () => {
+  const saved = { actual_start_date: '2026-01-05', actual_end_date: '2026-01-10' };
+  assert.throws(() => validateProjectValues({ actual_end_date: '2026-01-04' }, saved), TeamError);
+  assert.throws(() => validateProjectValues({ actual_start_date: '2026-01-11' }, saved), TeamError);
+  validateProjectValues({ actual_end_date: '2026-01-06' }, saved);
+  validateProjectValues({ actual_end_date: null }, saved);
+  validateProjectValues({ project_name: '历史项目' }, { actual_start_date: '2026-01-10', actual_end_date: '2026-01-05' });
+});
+
 test('project_type association inputs normalize to the scalar projectTypeId', () => {
   assert.deepEqual(normalizeProjectType({ project_type: '12', project_name: 'A' }), {
     projectTypeId: '12',

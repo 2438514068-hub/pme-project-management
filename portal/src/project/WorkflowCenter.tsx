@@ -9,11 +9,12 @@ import {
   type WorkflowAccount,
 } from './workflow-api';
 import './workflow-center.css';
+import { SearchSelect } from './SearchSelect';
 
 type Section = 'task' | 'milestone';
 const labels: Record<string, string> = {
   task_name: '任务名称', task_status: '任务状态', priority_level: '重要紧急程度',
-  task_owner_id: '任务负责人', deputy_owner_id: '任务负责人副手', process_code: '制程',
+  task_owner_id: '任务负责人', deputy_owner_id: '任务负责人_副手', process_code: '制程',
   region_code: '区域', start_date: '计划开始', due_date: '计划完成',
   completed_date: '实际完成日期', task_progress: '执行进度', task_benefit: '任务收益',
   description_text: '任务说明', sample_blocker: '卡点',
@@ -48,10 +49,10 @@ function TransferPicker({ accounts, pending, onTransfer, recover = false }: {
   const [reason, setReason] = useState('');
   if (!accounts.length) return <small className="wf-scope">暂无符合资质的候选人，请联系管理员配置相应人员。</small>;
   return <div className="wf-transfer">
-    <select aria-label="转交给" value={target} onChange={(event) => setTarget(event.target.value)}>
+    <SearchSelect aria-label="转交给" value={target} onChange={(event) => setTarget(event.target.value)}>
       <option value="">选择接收人</option>
       {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}（{account.id}）</option>)}
-    </select>
+    </SearchSelect>
     <input aria-label="转交原因" placeholder="转交原因（必填）" value={reason} onChange={(event) => setReason(event.target.value)} />
     <button type="button" className="wf-secondary" disabled={pending || !accounts.some(account => String(account.id) === target) || !reason.trim()} onClick={() => onTransfer(target, reason.trim())}><ArrowRightLeft size={14} />{recover ? "恢复审批" : "转交"}</button>
   </div>;

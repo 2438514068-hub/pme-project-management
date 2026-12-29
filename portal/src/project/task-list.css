@@ -16,10 +16,15 @@
 .record-toolbar-search { flex: 0 1 235px; min-width: 180px; }
 .record-toolbar-search .searchbox { width: 100%; min-width: 0; height: 34px; }
 .record-toolbar-controls, .record-toolbar-actions { display: flex; align-items: center; flex-wrap: wrap; min-width: 0; gap: 6px; }
-.record-toolbar-controls { flex: 1 1 auto; }
+.record-toolbar-controls { flex: 1 0 auto; flex-wrap: nowrap; }
 .record-toolbar-actions { margin-left: auto; justify-content: flex-end; }
 .record-toolbar-controls > *, .record-toolbar-actions > * { min-width: 0; }
 .record-toolbar :is(.record-toolbar-controls, .record-toolbar-actions) button[data-slot="button"] { min-height: 34px; }
+.toolbar-control-label { display: inline-flex; align-items: baseline; white-space: nowrap; }
+.toolbar-control-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.record-toolbar-controls > .task-filter-controls { flex: 0 0 auto; }
+.project-app .toolbar.record-toolbar .record-toolbar-controls .task-filter-controls > button { gap: .3em; padding-inline: .7em; font-size: clamp(12.5px, calc(1.52cqw + 4.6px), var(--pme-body)); }
+.record-toolbar-controls .task-filter-controls > button > svg { width: 1em; height: 1em; }
 .record-toolbar-actions .view-switch { margin-left: 0; }
 @container (max-width: 850px) {
   .record-toolbar-search { flex: 1 0 100%; }
@@ -29,6 +34,7 @@
   .record-toolbar-search { width: 100%; }
   .record-toolbar-controls { flex: 1 0 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
   .record-toolbar-controls .task-filter-controls, .record-toolbar-controls .task-filter-controls > button, .record-toolbar-controls > button { width: 100%; }
+  .record-toolbar-controls > .task-filter-controls { flex: 0 0 100%; }
   .record-toolbar-controls > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .record-toolbar-actions { width: 100%; justify-content: flex-end; gap: 7px; padding-top: 7px; border-top: 1px solid var(--app-border); }
   .task-record-toolbar .record-toolbar-actions > button { flex: 1 1 120px; }
@@ -556,7 +562,7 @@
     color: var(--app-muted);
   }
   .task-table .task-owner-cell::before { content: '任务负责人'; }
-  .task-table .task-deputy-cell::before { content: '任务负责人副手'; }
+  .task-table .task-deputy-cell::before { content: '任务负责人_副手'; }
   .task-table .task-milestone-cell::before { content: '当前节点'; }
   .task-table .task-location-cell::before { content: '制程/区域'; }
   .task-table .task-node-date-cell::before { content: '节点截止日期'; }

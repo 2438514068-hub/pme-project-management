@@ -31,6 +31,8 @@ export interface Project {
   completion_evidence?: import('@/extensions/nocobase-file-upload/types').NocoBaseFileRecord[];
   project_owner_id?: Id | null;
   project_owner?: Person;
+  project_deputy_owner_id?: Id | null;
+  project_deputy_owner?: Person;
   order_id?: Id | null;
   order?: { id?: Id; order_no?: string; title?: string };
   requestId?: Id | null;

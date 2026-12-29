@@ -22,6 +22,7 @@ import {
   type TaskFilterValue,
 } from './task-query';
 import { Button } from './ui';
+import { SearchSelect } from './SearchSelect';
 
 let nextRuleId = 0;
 const makeRuleId = () => `draft-${++nextRuleId}`;
@@ -89,7 +90,7 @@ function RuleValueEditor({
       );
     }
     return (
-      <select
+      <SearchSelect
         className="task-rule-value"
         aria-label={aria}
         value={typeof rule.value === 'string' ? rule.value : ''}
@@ -98,7 +99,7 @@ function RuleValueEditor({
       >
         <option value="">{loading ? '正在加载选项…' : '请选择'}</option>
         {Object.entries(available).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </select>
+      </SearchSelect>
     );
   }
   const inputType = definition.kind === 'date' ? 'date' : definition.kind === 'number' ? 'number' : 'text';
@@ -266,7 +267,7 @@ export function TaskFilterPanel({
       >
         <PopoverTrigger render={<Button type="button" size="sm" variant="outline" disabled={disabled} className={state.rules.length ? 'list-sort-active' : undefined} />}>
           <SlidersHorizontal size={15} aria-hidden />
-          高级筛选{state.rules.length > 0 ? `（${state.rules.length}）` : ''}
+          <span className="toolbar-control-label">高级筛选{state.rules.length > 0 && <span className="toolbar-control-count">（{state.rules.length}）</span>}</span>
         </PopoverTrigger>
         <PopoverContent align="start" positionerClassName="record-preference-positioner" className="task-filter-popover">
           <PopoverHeader>
@@ -284,7 +285,7 @@ export function TaskFilterPanel({
                     {index === 0 ? <span className="task-rule-join-label">当</span> : <div className="task-rule-join" role="group" aria-label={`条件 ${index+1} 关系`}>
                       {(['and','or'] as const).map(join => <button key={join} type="button" aria-pressed={(rule.join || (draft.match === 'any' ? 'or' : 'and')) === join} onClick={() => patchRule(rule.id, { join })}>{join === 'and' ? '且' : '或'}</button>)}
                     </div>}
-                    <select
+                    <SearchSelect
                       aria-label={`条件 ${index + 1} 字段`}
                       value={rule.field}
                       onChange={event => {
@@ -293,8 +294,8 @@ export function TaskFilterPanel({
                       }}
                     >
                       {fields.map(field => <option key={field.key} value={field.key}>{field.label}</option>)}
-                    </select>
-                    <select
+                    </SearchSelect>
+                    <SearchSelect
                       aria-label={`条件 ${index + 1} 运算符`}
                       value={rule.operator}
                       onChange={event => {
@@ -303,7 +304,7 @@ export function TaskFilterPanel({
                       }}
                     >
                       {taskFieldOperators(definition).map(value => <option key={value} value={value}>{taskFilterOperators[definition.kind].find(item => item.value === value)?.label || value}</option>)}
-                    </select>
+                    </SearchSelect>
                     <button
                       type="button"
                       className="task-rule-remove"
@@ -400,4 +401,3 @@ export function TaskNoResults({ onClear }: { onClear: () => void }) {
     </div>
   );
 }
-

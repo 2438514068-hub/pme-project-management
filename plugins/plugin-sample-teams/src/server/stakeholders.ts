@@ -18,9 +18,9 @@ export class StakeholdersService {
   async load() {
     const qi = this.db.sequelize.getQueryInterface();
     if (await qi.tableExists(table)) {
-      const keys = await qi.getForeignKeyReferencesForTable(table);
+      const keys = await qi.getForeignKeyReferencesForTable(table) as Array<{ columnName: string; referencedTableName: string }>;
       if (!keys.some(key => key.columnName === 'project_id' && key.referencedTableName === 'spm_projects')) {
-        await qi.addConstraint(table, { fields: ['project_id'], type: 'foreign key', name: 'spm_stakeholder_project_fk', references: { table: 'spm_projects', field: 'id' }, onDelete: 'CASCADE' });
+        await qi.addConstraint(table, { fields: ['project_id'], type: 'foreign key', name: 'spm_stakeholder_project_fk', references: { table: 'spm_projects', field: 'id' }, onDelete: 'CASCADE', onUpdate: 'CASCADE' });
       }
       return;
     }
@@ -54,7 +54,8 @@ export class StakeholdersService {
       if (!row.roles.includes(role)) row.roles.push(role);
       if (link && kind && !row[kind].some(x=>x.id===link.id)) row[kind].push(link);
     }
-    add(project.project_owner_id,'项目负责人');
+    add(project.project_owner_id,'项目PM');
+    add(project.project_deputy_owner_id,'项目PM_副手');
     for (const m of members) { add(m.employee_id,'项目成员'); if (m.project_role) add(m.employee_id,string(m.project_role)); }
     for (const t of tasks) {
       const link = { id:string(t.id), name:string(t.task_name) };
@@ -96,7 +97,7 @@ export class StakeholdersService {
       const input = valuesOf(ctx.action.params.values);
       const id = idOf(input.projectId);
       if (!access.profile?.active || (!access.admin && !access.fullProjectIds.includes(id))) throw new TeamError('Project access denied',403);
-      const project = (await this.select('SELECT p.id, p.project_owner_id, p.process_code, p.archived, u.main_department_id AS owner_department_id FROM spm_projects p LEFT JOIN users u ON u.id=p.project_owner_id WHERE p.id=:id',{id}))[0];
+      const project = (await this.select('SELECT p.id, p.project_owner_id, p.project_deputy_owner_id, p.process_code, p.archived, u.main_department_id AS owner_department_id FROM spm_projects p LEFT JOIN users u ON u.id=p.project_owner_id WHERE p.id=:id',{id}))[0];
       if (!project) throw new TeamError('Project not found',404);
       if (action === 'access') {
         ctx.withoutDataWrapping = true;

@@ -56,7 +56,7 @@ export function validateTaskLocation(values: Values) {
   if (!PROJECT_PROCESSES.has(String(values.process_code ?? '')) || !PROJECT_REGIONS.has(String(values.region_code ?? '')))
     throw new TeamError('Task process and region are required');
 }
-export function validateProjectValues(values: Values) {
+export function validateProjectValues(values: Values, previous: Values = {}) {
   if (
     values.project_progress != null &&
     ((typeof values.project_progress !== 'string' && typeof values.project_progress !== 'number') ||
@@ -74,10 +74,10 @@ export function validateProjectValues(values: Values) {
     throw new TeamError('This field cannot be changed');
   if (values.region_code != null && !PROJECT_REGIONS.has(String(values.region_code)))
     throw new TeamError('This field cannot be changed');
-  validateDates(values, [
+  validateDates({ ...previous, ...values }, [
     ['start_date', 'planned_end_date'],
     ['actual_start_date', 'actual_end_date'],
-  ]);
+  ], values);
   if ('completion_evidence' in values) validateEvidenceReferences(values.completion_evidence);
 }
 export function validateProjectCompletion(values: Values) {

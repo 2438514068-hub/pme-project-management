@@ -112,6 +112,15 @@ test('a region senior is limited to the exact process and region pair', async ()
   assert.deepEqual(access.taskIds.sort(), ['12', '13']);
 });
 
+test('a project PM deputy receives access only to the explicitly assigned project', async () => {
+  const assigned = projects.map(project => project.id === '2' ? { ...project, project_deputy_owner_id: '6' } : project);
+  const access = await resolveStaffAccess(fakeDb(profile({}), assigned, []), '6');
+  assert.deepEqual(access.fullProjectIds, ['2']);
+  assert.equal(canManageProject(access, assigned[0]), false);
+  const inactive = await resolveStaffAccess(fakeDb(profile({ active: false }), assigned, []), '6');
+  assert.deepEqual(inactive.fullProjectIds, []);
+});
+
 test('ordinary members keep project-owner and individual task assignment access only', async () => {
   const access = await resolveStaffAccess(fakeDb(profile({}), projects, tasks), '6');
   assert.equal(access.admin, false);

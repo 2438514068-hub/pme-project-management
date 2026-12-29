@@ -23,6 +23,8 @@ export type DispatchProject = {
   regionCode?: string;
   ownerId: number | null;
   ownerName?: string | null;
+  deputyOwnerId?: number | null;
+  deputyOwnerName?: string | null;
   registered: boolean;
   ownerEligible: boolean;
   eligibleReceiverIds: number[];
@@ -31,6 +33,8 @@ export type DispatchProject = {
   canManageDispatch: boolean;
   startDate?: string;
   plannedEndDate?: string;
+  actualStartDate?: string;
+  actualEndDate?: string;
   budgetAmount?: number | string;
   projectSource?: string;
 };

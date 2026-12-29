@@ -8,6 +8,7 @@ import { RQ, budgetNumber, nextRequestNo, type ProjectRequest, type ProjectType 
 import { messageOf } from './domain';
 import { FormSection, Field, State, Button } from './ui';
 import { PersonSelect } from './PersonSelect';
+import { SearchSelect } from './SearchSelect';
 
 interface Values {
   title: string;
@@ -191,24 +192,24 @@ function RequestForm({ isCreate, requestId }: { isCreate: boolean; requestId?: s
                 />
               </Field>
               <Field label="项目类型" required>
-                <select value={values.projectTypeId} onChange={(e) => set('projectTypeId', e.target.value)}>
+                <SearchSelect value={values.projectTypeId} onChange={(e) => set('projectTypeId', e.target.value)}>
                   <option value="">请选择类型</option>
                   {(types.data?.data || []).map((t) => (
                     <option key={t.id} value={String(t.id)}>
                       {t.name}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </Field>
               <Field label="所属部门">
-                <select value={values.departmentId} onChange={(e) => set('departmentId', e.target.value)}>
+                <SearchSelect value={values.departmentId} onChange={(e) => set('departmentId', e.target.value)}>
                   <option value="">请选择部门</option>
                   {(departments.data?.data || []).map((d) => (
                     <option key={d.id} value={String(d.id)}>
                       {d.title}
                     </option>
                   ))}
-                </select>
+                </SearchSelect>
               </Field>
               <Field label="项目负责人">
                 <PersonSelect

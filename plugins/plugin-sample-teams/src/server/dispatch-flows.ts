@@ -12,6 +12,7 @@ import {
   validateWorkValues,
 } from './policy';
 import type { Values } from './policy';
+import { synchronizeActualWorkDates } from './actual-work-dates';
 
 type Row = Record<string, unknown>;
 type AdminRole = 'manager' | 'pmo' | null;
@@ -65,6 +66,7 @@ const DRAFT_FIELDS = new Set<string>([
   'project_type',
   'project_type_id',
   'budget_amount',
+  'project_deputy_owner_id',
 ]);
 const TASK_DISPATCH_FIELDS = new Set([
   'task_name', 'description_text', 'priority_level', 'process_code', 'region_code', 'deputy_owner_id',
@@ -98,7 +100,7 @@ export class DispatchFlowsService {
     const role = ['manager', 'pmo'].includes(text(row.admin_role)) ? text(row.admin_role) as 'manager' | 'pmo' : null;
     return {
       id,
-      name: text(row.nickname || row.username || row.name).slice(0, 100),
+      name: text(row.name || row.nickname || row.username).slice(0, 100),
       profile: {
         id: Number(row.id), userId: id, name: text(row.name), processCode: text(row.process_code),
         regionCode: text(row.region_code), adminRole: role,
@@ -125,6 +127,15 @@ export class DispatchFlowsService {
       (profile.processSenior && profile.processCode === processCode) ||
       (profile.regionSenior && profile.processCode === processCode && profile.regionCode === regionCode)
     ));
+  }
+  private async validateProjectDeputy(raw: unknown, ownerId: number, transaction?: Transaction) {
+    if (raw == null || text(raw).trim() === '') return null;
+    const id = numId(raw, 'project PM deputy');
+    if (id === ownerId) throw new TeamError('Project PM and deputy must be different');
+    if (!(await this.profile(id, transaction))) {
+      throw new TeamError('Choose an active project PM deputy with a bound account', 403);
+    }
+    return id;
   }
   private async event(transaction: Transaction, data: {
     projectId?: unknown; taskId?: unknown; requestId?: unknown; actorId: number; action: string;
@@ -171,7 +182,7 @@ export class DispatchFlowsService {
   private taskLink(taskId: unknown) { return `/x/sample-project-ai/tasks/show/${text(taskId)}?from=dispatch`; }
   private requestNo() { return `PDR-${now().toISOString().slice(0, 10).replace(/-/g, '')}-${randomUUID().slice(0, 8).toUpperCase()}`; }
   private batchNo() { return `TD-${now().toISOString().slice(0, 10).replace(/-/g, '')}-${randomUUID().slice(0, 8).toUpperCase()}`; }
-  private projectDraft(input: Values): { processCode: string; regionCode: string; values: Values } {
+  private projectDraft(input: Values, existingRequest = false): { processCode: string; regionCode: string; values: Values } {
     const raw = input.values && typeof input.values === 'object' && !Array.isArray(input.values) ? input.values as Values : {};
     assertColumns(raw, [...DRAFT_FIELDS]);
     const values: Values = { ...raw };
@@ -190,6 +201,13 @@ export class DispatchFlowsService {
     delete values.id; delete values.project_no; delete values.created_at; delete values.updated_at;
     if (values.project_type_id != null && values.project_type_id !== '') values.project_type_id = numId(values.project_type_id, 'project type');
     else delete values.project_type_id;
+    if (values.actual_end_date) {
+      if (!existingRequest) throw new TeamError('Record the actual end date through project completion with evidence');
+      // Requests submitted before date coupling may contain an end date; retain the historic fact and original approval.
+      if (values.actual_start_date) values.project_status = 'in_progress';
+    } else {
+      Object.assign(values, synchronizeActualWorkDates('project', {project_status:'todo'}, values));
+    }
     validateProjectValues(values);
     validateProjectCompletion(values);
     return { processCode, regionCode, values };
@@ -245,6 +263,7 @@ export class DispatchFlowsService {
     }
     const reason = reasonOf(input, false);
     const projectId = await this.tx(async (transaction) => {
+      draft.values.project_deputy_owner_id = await this.validateProjectDeputy(draft.values.project_deputy_owner_id, recipientId, transaction);
       const project = await this.createProject(transaction, draft.values, recipientId, actor.id);
       await this.insertProjectDispatch(transaction, { projectId: project.id, recipientId, actorId: actor.id, kind: 'manager_assign', reason });
       await this.event(transaction, {
@@ -252,6 +271,7 @@ export class DispatchFlowsService {
         comment: reason, after: project, metadata: { kind: 'manager_assign' },
       });
       await this.queue(`dispatch:project:${project.id}:assigned:${recipientId}`, recipientId, '项目已派发给你', `${actor.name} 已将项目「${text(project.project_name)}」派发给你承接。`, this.projectLink(project.id), transaction);
+      if (project.project_deputy_owner_id != null) await this.queue(`dispatch:project:${project.id}:deputy:${project.project_deputy_owner_id}`, project.project_deputy_owner_id, '你已被安排为项目PM_副手', text(project.project_name), this.projectLink(project.id), transaction);
       return Number(project.id);
     });
     await this.deliver();
@@ -271,8 +291,18 @@ export class DispatchFlowsService {
         throw new TeamError('Choose an active process senior or region senior covering this project scope', 403);
       }
       const current = project.project_owner_id == null ? null : Number(project.project_owner_id);
+      const previousDeputy = project.project_deputy_owner_id == null ? null : Number(project.project_deputy_owner_id);
+      const deputy = await this.validateProjectDeputy('deputyOwnerId' in input ? input.deputyOwnerId : previousDeputy, recipientId, transaction);
       const active = await this.activeDispatch(projectId, transaction);
-      const reason = reasonOf(input, current !== recipientId);
+      const reason = reasonOf(input, current !== recipientId || previousDeputy !== deputy);
+      if (previousDeputy !== deputy) {
+        await this.run('UPDATE spm_projects SET project_deputy_owner_id=:deputy, updated_at=:now, updated_by_id=:actor WHERE id=:id', {deputy, now:now(), actor:actor.id, id:projectId}, transaction);
+        await this.event(transaction,{projectId,actorId:actor.id,action:'project_deputy_changed',targetUserId:deputy,comment:reason,before:project,after:{...project,project_deputy_owner_id:deputy}});
+        if (deputy != null) await this.queue(`dispatch:project:${projectId}:deputy:${deputy}:${Date.now()}`, deputy, '你已被安排为项目PM_副手', text(project.project_name), this.projectLink(projectId), transaction);
+        if (previousDeputy != null) await this.queue(`dispatch:project:${projectId}:deputy_removed:${previousDeputy}:${Date.now()}`, previousDeputy, '项目PM_副手已变更', text(project.project_name), '', transaction);
+        project.project_deputy_owner_id = deputy;
+        if (active && current === recipientId) return {projectId,recipientId,kind:'deputy_changed'};
+      }
       if (active && current === recipientId) throw new TeamError('This project is already assigned to this recipient', 409);
       if (!active && current === recipientId) {
         await this.insertProjectDispatch(transaction, { projectId, recipientId, actorId: actor.id, kind: 'manager_backfill', reason });
@@ -322,6 +352,7 @@ export class DispatchFlowsService {
     const stamp = now();
     const requestNo = this.requestNo();
     const result = await this.tx(async (transaction) => {
+      draft.values.project_deputy_owner_id = await this.validateProjectDeputy(draft.values.project_deputy_owner_id, actor.id, transaction);
       await this.run(
         `INSERT INTO spm_project_dispatch_requests
           (request_no, applicant_id, requested_data, reason, status, created_at, updated_at)
@@ -374,11 +405,13 @@ export class DispatchFlowsService {
       if (!applicant || !hasSeniorRank({ id: Number(request.applicant_id), name: applicant.name, profile: applicant })) {
         throw new TeamError('The applicant no longer has an active senior personnel record', 409);
       }
-      const normalized = this.projectDraft({ values: draft });
+      const normalized = this.projectDraft({ values: draft }, true);
       if (!this.canReceiveProject(applicant, normalized.processCode, normalized.regionCode)) {
         throw new TeamError('The applicant personnel scope no longer covers this project', 409);
       }
+      normalized.values.project_deputy_owner_id = await this.validateProjectDeputy(normalized.values.project_deputy_owner_id, Number(request.applicant_id), transaction);
       const project = await this.createProject(transaction, normalized.values, Number(request.applicant_id), actor.id);
+      if (project.project_deputy_owner_id != null) await this.queue(`dispatch:project:${project.id}:deputy:${project.project_deputy_owner_id}`, project.project_deputy_owner_id, '你已被安排为项目PM_副手', text(project.project_name), this.projectLink(project.id), transaction);
       await this.insertProjectDispatch(transaction, {
         projectId: project.id, recipientId: Number(request.applicant_id), actorId: actor.id, requestId, kind: 'senior_approved', reason: text(request.reason),
       });
@@ -419,6 +452,7 @@ export class DispatchFlowsService {
   private async canDispatchProject(actor: Actor, project: Row, transaction?: Transaction) {
     if (isManager(actor)) return 'manager';
     if (Number(project.project_owner_id) === actor.id) return 'project_senior';
+    if (Number(project.project_deputy_owner_id) === actor.id) return 'project_member';
     const member = await this.select(
       `SELECT id FROM spm_project_members WHERE project_id = :project AND employee_id = :actor
         AND (leave_date IS NULL OR leave_date > CURRENT_DATE) LIMIT 1`, { project: project.id, actor: actor.id }, transaction,
@@ -481,6 +515,7 @@ export class DispatchFlowsService {
           after: fields, metadata: { batchNo, assignerKind },
         });
         await this.queue(`dispatch:task:${taskId}:assigned:${recipientId}`, recipientId, '新任务已派发给你', `${actor.name} 已向你派发任务「${text(taskValues.task_name)}」。`, this.taskLink(taskId), transaction);
+        if (deputyOwnerId != null) await this.queue(`dispatch:task:${taskId}:deputy:${deputyOwnerId}`, deputyOwnerId, '你已被安排为任务负责人_副手', text(taskValues.task_name), this.taskLink(taskId), transaction);
         taskIds.push(taskId);
       }
       return { batchNo, taskIds };
@@ -529,9 +564,9 @@ export class DispatchFlowsService {
     const actor = await this.actor(ctx);
     const manager = isManager(actor);
     const accountsRows = await this.select(
-      `SELECT u.id, u.nickname AS name, u.username, s.id AS staff_id, s.employee_no, s.process_code, s.region_code,
+      `SELECT u.id, COALESCE(NULLIF(TRIM(s.name),''),NULLIF(TRIM(u.nickname),''),u.username) AS name, u.username, s.id AS staff_id, s.employee_no, s.process_code, s.region_code,
         s.admin_role, s.process_senior, s.region_senior
-       FROM users u JOIN spm_staff_permissions s ON s.user_id = u.id WHERE s.active = 1 ORDER BY u.nickname, u.id`,
+       FROM users u JOIN spm_staff_permissions s ON s.user_id = u.id WHERE s.active = 1 ORDER BY name, s.employee_no, u.id`,
     );
     const accounts = accountsRows.map((row) => ({
       id: Number(row.id), name: text(row.name), username: text(row.username), staffId: Number(row.staff_id),
@@ -543,11 +578,14 @@ export class DispatchFlowsService {
     );
     const memberProjectIds = new Set(memberRows.map((row) => Number(row.project_id)));
     const allProjects = await this.select(
-      `SELECT p.*, u.nickname AS owner_name FROM spm_projects p LEFT JOIN users u ON u.id = p.project_owner_id ORDER BY p.id DESC`,
+      `SELECT p.*, COALESCE(NULLIF(TRIM(s.name),''),NULLIF(TRIM(u.nickname),''),u.username) AS owner_name,
+        COALESCE(NULLIF(TRIM(ds.name),''),NULLIF(TRIM(d.nickname),''),d.username) AS deputy_owner_name
+       FROM spm_projects p LEFT JOIN users u ON u.id = p.project_owner_id LEFT JOIN users d ON d.id=p.project_deputy_owner_id
+       LEFT JOIN spm_staff_permissions s ON s.user_id=u.id LEFT JOIN spm_staff_permissions ds ON ds.user_id=d.id ORDER BY p.id DESC`,
     );
-    const visibleProjects = allProjects.filter((project) => manager || Number(project.project_owner_id) === actor.id || memberProjectIds.has(Number(project.id)));
+    const visibleProjects = allProjects.filter((project) => manager || Number(project.project_owner_id) === actor.id || Number(project.project_deputy_owner_id) === actor.id || memberProjectIds.has(Number(project.id)));
     const visibleProjectIds = new Set(visibleProjects.map((project) => Number(project.id)));
-    const ownedProjectIds = new Set(allProjects.filter((project) => Number(project.project_owner_id) === actor.id).map((project) => Number(project.id)));
+    const ownedProjectIds = new Set(allProjects.filter((project) => Number(project.project_owner_id) === actor.id || Number(project.project_deputy_owner_id) === actor.id).map((project) => Number(project.id)));
     const activeRows = await this.select(`SELECT project_id, recipient_id FROM spm_project_dispatches WHERE active = 1`);
     const currentAssignments = new Map(activeRows.map((row) => [Number(row.project_id), Number(row.recipient_id)]));
     const projects = visibleProjects.map((project) => {
@@ -558,9 +596,10 @@ export class DispatchFlowsService {
       const ownerEligible = ownerId != null && eligibleReceivers.some((account) => account.id === ownerId);
       return {
         ...publicRow(project), id: Number(project.id), ownerId, ownerName: project.owner_name || null,
+        deputyOwnerId: project.project_deputy_owner_id == null ? null : Number(project.project_deputy_owner_id), deputyOwnerName: project.deputy_owner_name || null,
         registered: currentAssignments.has(Number(project.id)), ownerEligible,
         eligibleReceiverIds: eligibleReceivers.map((account) => account.id),
-        isOwner: ownerId === actor.id, isMember: memberProjectIds.has(Number(project.id)),
+        isOwner: ownerId === actor.id, isMember: memberProjectIds.has(Number(project.id)) || Number(project.project_deputy_owner_id) === actor.id,
         canManageDispatch: manager || ownerId === actor.id,
       };
     });
@@ -579,11 +618,12 @@ export class DispatchFlowsService {
         t.due_date, t.process_code AS task_process_code, t.region_code AS task_region_code, p.project_name, p.project_owner_id,
         t.task_owner_id, t.deputy_owner_id,
         COALESCE(NULLIF(u.nickname, ''), u.username) AS recipient_name, a.nickname AS assigner_name,
-        COALESCE(NULLIF(owner.nickname, ''), owner.username) AS task_owner_name,
-        COALESCE(NULLIF(deputy.nickname, ''), deputy.username) AS deputy_owner_name
+        COALESCE(NULLIF(TRIM(os.name),''),NULLIF(owner.nickname, ''), owner.username) AS task_owner_name,
+        COALESCE(NULLIF(TRIM(ds.name),''),NULLIF(deputy.nickname, ''), deputy.username) AS deputy_owner_name
        FROM spm_task_dispatches d JOIN spm_project_tasks t ON t.id = d.task_id JOIN spm_projects p ON p.id = d.project_id
        LEFT JOIN users u ON u.id = d.recipient_id LEFT JOIN users a ON a.id = d.assigner_id
-       LEFT JOIN users owner ON owner.id = t.task_owner_id LEFT JOIN users deputy ON deputy.id = t.deputy_owner_id ORDER BY d.id DESC`,
+       LEFT JOIN users owner ON owner.id = t.task_owner_id LEFT JOIN users deputy ON deputy.id = t.deputy_owner_id
+       LEFT JOIN spm_staff_permissions os ON os.user_id=owner.id LEFT JOIN spm_staff_permissions ds ON ds.user_id=deputy.id ORDER BY d.id DESC`,
     );
     const taskDispatches = rawDispatches.filter((row) => {
       if (manager || ownedProjectIds.has(Number(row.project_id))) return true;

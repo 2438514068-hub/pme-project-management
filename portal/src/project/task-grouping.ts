@@ -18,7 +18,7 @@ export function taskGroupFields(projectScoped: boolean, read: ReadField): TaskGr
     add(key, label, 'text', task => scalar(task[key]));
   }
   add('priority_level', '重要紧急程度', 'enum', task => enumValue(task.priority_level, priorities));
-  for (const [id, relation, label] of [['task_owner_id', 'task_owner', '任务负责人'], ['deputy_owner_id', 'deputy_owner', '任务负责人副手']] as const) {
+  for (const [id, relation, label] of [['task_owner_id', 'task_owner', '任务负责人'], ['deputy_owner_id', 'deputy_owner', '任务负责人_副手']] as const) {
     add(id, label, 'text', task => scalar(task[id], (read('users', 'nickname') && task[relation]?.nickname) || (read('users', 'username') && task[relation]?.username) || '已分配（未显示姓名）'), own(id) && (read('users', 'nickname') || read('users', 'username')));
   }
   if (!projectScoped) {

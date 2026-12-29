@@ -9,6 +9,7 @@ Object.entries(fileEnvironment).forEach(([key, value]) => {
 });
 
 const environment = loadPortalE2EEnvironment();
+const browserMatrix = process.env.NOCOBASE_E2E_BROWSER_MATRIX === "true";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -16,7 +17,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.CI || browserMatrix ? 1 : undefined,
   reporter: process.env.CI
     ? [["line"], ["html", { open: "never" }]]
     : "list",
@@ -38,10 +39,10 @@ export default defineConfig({
       NOCOBASE_PORTAL_BASE: environment.portalBase,
     },
   },
-  projects: [
-    {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
-    },
-  ],
+  projects: browserMatrix
+    ? [
+        { name: "chrome", use: { ...devices["Desktop Chrome"], channel: "chrome", launchOptions: {} } },
+        { name: "edge", use: { ...devices["Desktop Edge"], channel: "msedge", launchOptions: {} } },
+      ]
+    : [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });

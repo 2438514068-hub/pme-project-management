@@ -18,6 +18,7 @@ import { S, eq, percent, labels } from './types';
 import type { Entity } from './types';
 import { History } from './Kpis';
 import './system.css';
+import { SearchSelect } from '../SearchSelect';
 export function ProjectSystem({ project, tab }: { project: Project; tab: string }) {
   if (tab === 'changes')
     return (
@@ -120,7 +121,7 @@ function Risks({ project }: { project: Project }) {
     });
   return (
     <Section title="风险登记册" action={<Edit resource={S.risks} kind="risk" label="登记风险" />}>
-      <select
+      <SearchSelect
         aria-label="风险查看状态"
         value={status}
         onChange={(e) => {
@@ -131,7 +132,7 @@ function Risks({ project }: { project: Project }) {
         <option value="">全部查看状态</option>
         <option value="pending">待主管查看</option>
         <option value="seen">主管已查看</option>
-      </select>
+      </SearchSelect>
       <State loading={q.isLoading} error={q.error} retry={() => q.refetch()} empty={!q.data?.data.length}>
         {q.data?.data.map((r) => (
           <article className="system-item" key={r.id}>
@@ -209,28 +210,28 @@ function Structure({ project, gantt }: { project: Project; gantt: boolean }) {
         <Edit resource={S.stages} kind="stage" label="新增阶段" />
       </div>
       <div className="system-filters">
-        <select aria-label="筛选工作包" value={pack} onChange={(e) => setPack(e.target.value)}>
+        <SearchSelect aria-label="筛选工作包" value={pack} onChange={(e) => setPack(e.target.value)}>
           <option value="">全部工作包</option>
           {packs.data?.data.map((p) => (
             <option key={p.id} value={p.id}>
               {p.title}
             </option>
           ))}
-        </select>
-        <select aria-label="筛选任务负责人" value={owner} onChange={(e) => setOwner(e.target.value)}>
+        </SearchSelect>
+        <SearchSelect aria-label="筛选任务负责人" value={owner} onChange={(e) => setOwner(e.target.value)}>
           <option value="">全部任务负责人</option>
           {[...owners].map(([id, name]) => (
             <option key={id} value={id}>
               {name}
             </option>
           ))}
-        </select>
-        <select aria-label="筛选任务状态" value={state} onChange={(e) => setState(e.target.value)}>
+        </SearchSelect>
+        <SearchSelect aria-label="筛选任务状态" value={state} onChange={(e) => setState(e.target.value)}>
           <option value="">全部任务状态</option>
           {Object.entries(taskDisplayStates).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
-        </select>
+        </SearchSelect>
       </div>
       <State
         loading={stages.isLoading || packs.isLoading || tasks.isLoading}

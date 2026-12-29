@@ -4,6 +4,7 @@ import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } 
 import { Button } from './ui';
 import { MAX_SORT_RULES, type SortField, type SortRule } from './list-sort';
 import { MAX_GROUP_RULES } from './record-grouping';
+import { SearchSelect } from './SearchSelect';
 
 export function ListSortPanel({ fields, rules, onChange, hint, disabled, mode = 'sort', groupNoun = '任务', schedule = true }: {
   fields: SortField[];
@@ -49,7 +50,7 @@ export function ListSortPanel({ fields, rules, onChange, hint, disabled, mode = 
   return <div className="task-filter-controls">
     <Popover open={open} onOpenChange={next => { if (saving) return; setOpen(next); setDragged(null); if (next) setDraft(rules); }}>
       <PopoverTrigger render={<Button type="button" size="sm" variant="outline" disabled={disabled} className={rules.length ? 'list-sort-active' : undefined} />}>
-        <Icon size={15} aria-hidden />{title}{rules.length ? `（${rules.length}）` : ''}
+        <Icon size={15} aria-hidden /><span className="toolbar-control-label">{title}{rules.length > 0 && <span className="toolbar-control-count">（{rules.length}）</span>}</span>
       </PopoverTrigger>
       <PopoverContent align="start" positionerClassName="record-preference-positioner" className="task-filter-popover list-sort-popover">
         <PopoverHeader><PopoverTitle>{title}</PopoverTitle><span>{grouping ? `最多添加三级分组。分组基于筛选后的全部${groupNoun}，组内保留高级排序，应用后随账号同步。` : '按顺序比较字段，相同值继续按下一条排序。应用后随本人账号同步。'}</span></PopoverHeader>
@@ -64,9 +65,9 @@ export function ListSortPanel({ fields, rules, onChange, hint, disabled, mode = 
             return <div className="list-sort-rule task-filter-rule" key={rule.field} onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (dragged !== null) move(dragged, index); setDragged(null); }}>
               <span className="list-sort-grip" draggable={!saving} onDragStart={event => { setDragged(index); event.dataTransfer.setData('text/plain', String(index)); event.dataTransfer.effectAllowed = 'move'; }} onDragEnd={() => setDragged(null)} title={`拖动调整${label}顺序`}><GripVertical size={16} /></span>
               <span className="list-sort-index">{index + 1}</span>
-              <select aria-label={`${label} ${index + 1} 字段`} value={rule.field} onChange={event => setDraft(current => current.map((item, position) => position === index ? { ...item, field: event.target.value } : item))}>
+              <SearchSelect aria-label={`${label} ${index + 1} 字段`} value={rule.field} onChange={event => setDraft(current => current.map((item, position) => position === index ? { ...item, field: event.target.value } : item))}>
                 {fields.filter(item => item.field === rule.field || !draft.some(other => other.field === item.field)).map(item => <option key={item.field} value={item.field}>{item.label}</option>)}
-              </select>
+              </SearchSelect>
               <div className="list-sort-directions" role="group" aria-label={`${label} ${index + 1} 方向`}>
                 {(['asc', 'desc'] as const).map((order, i) => <button key={order} type="button" aria-pressed={rule.order === order} onClick={() => setDraft(current => current.map((item, position) => position === index ? { ...item, order } : item))}>{i === 0 ? <ArrowUp size={13} /> : <ArrowDown size={13} />}{directions[i]}</button>)}
               </div>

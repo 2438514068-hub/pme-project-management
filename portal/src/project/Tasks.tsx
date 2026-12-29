@@ -113,7 +113,7 @@ function MilestoneSummary({ task }: { task: Task }) {
 const taskListDefaults: DisplayField[] = [
   { key: 'name', label: '任务名称', locked: true },
   { key: 'owner', label: '任务负责人', defaultVisible: true },
-  { key: 'deputy', label: '任务负责人副手', defaultVisible: true },
+  { key: 'deputy', label: '任务负责人_副手', defaultVisible: true },
   { key: 'milestone', label: '当前节点', defaultVisible: true },
   { key: 'location', label: '制程/区域', defaultVisible: true },
   { key: 'node-date', label: '节点截止日期', defaultVisible: true },
@@ -132,7 +132,7 @@ const taskBoardDefaults: DisplayField[] = [
   { key: 'task-date', label: '任务截止日期', defaultVisible: true },
   { key: 'task-remaining', label: '任务剩余天数', defaultVisible: true },
   { key: 'owner', label: '任务负责人', defaultVisible: true },
-  { key: 'deputy', label: '任务负责人副手', defaultVisible: true },
+  { key: 'deputy', label: '任务负责人_副手', defaultVisible: true },
 ];
 
 function taskDisplayFields(board: boolean, projectScoped: boolean, read: (resource: string, field: string) => boolean) {

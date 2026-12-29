@@ -8,6 +8,9 @@
 .stakeholder-heading h2{margin:0;font-size:17px;font-weight:650}
 .stakeholder-heading p{margin:4px 0 0;color:var(--muted-foreground);font-size:12px}
 .stakeholder-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.stakeholder-filter-toolbar .task-filter-controls{flex:0 0 auto}
+.stakeholder-filter-toolbar .task-filter-controls>button{gap:.3em;padding-inline:.7em}
+.stakeholder-filter-toolbar .task-filter-controls>button>svg{width:1em;height:1em;flex:none}
 .stakeholder-table-wrap{overflow:auto;max-width:100%;border:1px solid var(--border);border-radius:8px}
 .stakeholder-table{width:100%;border-collapse:collapse;font-size:13px}
 .stakeholder-table th,.stakeholder-table td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top;min-width:85px;max-width:260px;overflow-wrap:anywhere}

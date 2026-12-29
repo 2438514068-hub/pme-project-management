@@ -2,34 +2,39 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DirectoryPicker } from './DirectoryPicker';
 import { workflowAction, type WorkflowAccount } from './workflow-api';
+import { StaffPersonSelect } from './StaffPersonSelect';
 export function PersonSelect({
   id,
   value,
   onChange,
   disabled,
   label = '负责人',
+  rosterOnly = true,
+  excludeId,
+  currentName,
+  required = false,
 }: {
   id?: string;
   value?: string | number | null;
   onChange: (value: string | null) => void;
   disabled?: boolean;
   label?: string;
+  rosterOnly?: boolean;
+  excludeId?: string | number | null;
+  currentName?: string;
+  required?: boolean;
 }) {
   const [sourceType, setSourceType] = useState<'native' | 'group'>('native');
-  const [search, setSearch] = useState('');
+  const useDirectory = !rosterOnly && sourceType === 'group';
   const people = useQuery({
     queryKey: ['workflow', 'accounts'],
     queryFn: async () => (await workflowAction<{ accounts: WorkflowAccount[] }>('accounts')).accounts,
-    enabled: !disabled && sourceType === 'native',
+    enabled: !disabled && !useDirectory,
   });
-  const accounts = people.data || [];
-  const rows = accounts.filter((account) =>
-    `${account.name} ${account.employee_no || ''}`.toLowerCase().includes(search.trim().toLowerCase())
-  );
-  const selected = accounts.find((account) => String(account.id) === String(value));
+  const accounts = (people.data || []).map(account => ({ id:account.id, name:account.name, employeeNo:account.employee_no }));
   return (
     <div className="person-selector">
-      <div className="person-source-tabs">
+      {!rosterOnly && <div className="person-source-tabs">
         <button
           type="button"
           className={sourceType === 'native' ? 'active' : ''}
@@ -44,8 +49,8 @@ export function PersonSelect({
         >
           集团员工
         </button>
-      </div>
-      {sourceType === 'group' ? (
+      </div>}
+      {useDirectory ? (
         <DirectoryPicker
           disabled={disabled}
           onSelected={(person) => {
@@ -55,33 +60,18 @@ export function PersonSelect({
         />
       ) : (
         <div className="person-native">
-          <input
-            type="search"
-            aria-label={'搜索' + label}
-            placeholder="按姓名或账号搜索"
-            value={search}
-            disabled={disabled}
-            onChange={(e) => {
-              setSearch(e.target.value);
-            }}
-          />
-          <select
+          <StaffPersonSelect
             id={id}
-            value={value || ''}
+            label={label}
+            accounts={accounts}
+            value={value}
+            excludeId={excludeId}
+            currentName={currentName}
+            required={required}
+            placeholder={required ? '请选择人员' : '暂不安排'}
             disabled={disabled || people.isLoading}
-            onChange={(e) => onChange(e.target.value || null)}
-          >
-            <option value="">暂不安排</option>
-            {selected && !rows.some((account) => String(account.id) === String(value)) && (
-              <option value={String(selected.id)}>{selected.name}</option>
-            )}
-            {rows.map((account) => (
-              <option key={account.id} value={String(account.id)}>
-                {account.name}
-                {account.employee_no ? ' · ' + account.employee_no : ''}
-              </option>
-            ))}
-          </select>
+            onChange={id => onChange(id || null)}
+          />
           {people.error && (
             <p className="form-error" role="alert">
               员工查询未完成，请检查用户读取权限。

@@ -21,6 +21,7 @@ import { defaultDisplayFields, type DisplayField } from './display-fields';
 import { parseGrouping, serializeGrouping, groupScalar, type RecordGroup, type RecordGroupField } from './record-grouping';
 import { useRecordGrouping, RecordGroupSummary, RecordGroupToggle } from './RecordGrouping';
 import './stakeholders.css';
+import { SearchSelect } from './SearchSelect';
 
 type Details = { name:string; employeeNo:string; department:string; process:string; region:string; category:string; role:string; duty:string; expectation:string; remark:string };
 type ItemLink = { id:string; name:string };
@@ -115,7 +116,7 @@ export function Stakeholders({project}: {project:Project}) {
       <div className="stakeholder-metrics">{['干系人总数',...categories].map((label,i)=><div className="panel stakeholder-metric" key={label}><span>{label}<Users size={17}/></span><strong>{i?rows.filter(row=>row.category===label).length:rows.length}</strong></div>)}</div>
       <section className="panel stakeholder-panel">
         <header className="stakeholder-heading"><div><h2>干系人管理</h2><p>自动汇总项目、任务及里程碑人员 · {filtered.length} 人 · {new Set(memberRows.filter(m=>!m.leave_date||m.leave_date>today()).map(m=>String(m.employee_id))).size} 名项目成员</p></div><div className="stakeholder-toolbar"><Button size="sm" variant="outline" onClick={()=>void query.refetch()}><RefreshCw size={14}/>刷新</Button><CanAccess resource={R.members} action="list"><Button size="sm" variant="outline" onClick={()=>setMemberRecords(null)}>成员记录</Button></CanAccess><CanAccess resource={R.projects} action="update" id={project.id}><CanAccess resource={R.members} action="create"><Button size="sm" variant="outline" onClick={()=>open('member/create?tab=stakeholders')}><Plus size={15}/>添加项目成员</Button></CanAccess></CanAccess>{canEdit&&<Button size="sm" onClick={()=>start(null)}><Plus size={15}/>添加干系人</Button>}</div></header>
-        <div className="stakeholder-toolbar">
+        <div className="stakeholder-toolbar stakeholder-filter-toolbar">
           <TaskFilterPanel definitions={definitions} allowedFields={allowed} state={filter} disabled={!pref.ready||pref.saving} onChange={state=>pref.save({filter:serializeTaskFilter(state,allowed,definitions)})}/>
           <ListSortPanel schedule={false} fields={sortFields} rules={sort} disabled={!pref.ready||pref.saving} onChange={rules=>pref.save({sort:serializeListSort(rules,sortFields)||null})}/>
           <ListSortPanel mode="group" groupNoun="干系人" fields={sortFields} rules={group} disabled={!pref.ready||pref.saving} onChange={rules=>pref.save({group:serializeGrouping(rules,sortFields)})}/>
@@ -135,7 +136,7 @@ export function Stakeholders({project}: {project:Project}) {
         <form onSubmit={e=>{e.preventDefault();void mutate('save',editing||undefined);}}>
           <div className="stakeholder-form">
             {(['name','employeeNo','department','process','region','category','role','duty','expectation','remark'] as const).map(field=><label key={field} className={['duty','expectation','remark'].includes(field)?'wide':''}>{field==='role'?'补充项目角色':columns.find(c=>c.key===field)?.label}
-              {field==='category'?<select aria-label="干系人类别" disabled={Boolean(editing?.id.startsWith('u:'))} value={draft[field]} onChange={e=>setDraft({...draft,[field]:e.target.value})}>{categories.map(c=><option key={c}>{c}</option>)}</select>:['duty','expectation','remark'].includes(field)?<textarea rows={2} value={draft[field]} maxLength={4000} onChange={e=>setDraft({...draft,[field]:e.target.value})}/>:<input value={draft[field]} maxLength={200} disabled={Boolean(editing?.id.startsWith('u:'))&&['name','employeeNo','process','region'].includes(field)} onChange={e=>setDraft({...draft,[field]:e.target.value})}/>}
+              {field==='category'?<SearchSelect aria-label="干系人类别" disabled={Boolean(editing?.id.startsWith('u:'))} value={draft[field]} onChange={e=>setDraft({...draft,[field]:e.target.value})}>{categories.map(c=><option key={c}>{c}</option>)}</SearchSelect>:['duty','expectation','remark'].includes(field)?<textarea rows={2} value={draft[field]} maxLength={4000} onChange={e=>setDraft({...draft,[field]:e.target.value})}/>:<input value={draft[field]} maxLength={200} disabled={Boolean(editing?.id.startsWith('u:'))&&['name','employeeNo','process','region'].includes(field)} onChange={e=>setDraft({...draft,[field]:e.target.value})}/>}
             </label>)}
           </div>
           {error&&<p className="form-error" role="alert">{error}</p>}

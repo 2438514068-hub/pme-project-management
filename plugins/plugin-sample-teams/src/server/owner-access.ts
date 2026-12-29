@@ -85,7 +85,7 @@ export async function resolveStaffAccess(
   if (profile?.adminRole) return { ...emptyAccess(uid, nativeAdmin), admin: true, profile };
   const [projects, assignments] = await Promise.all([
     db.getRepository('spm_projects').find({
-      fields: ['id', 'project_owner_id', 'process_code', 'region_code'],
+      fields: ['id', 'project_owner_id', 'project_deputy_owner_id', 'process_code', 'region_code'],
       limit: 10000,
     }) as Promise<Model[]>,
     db.getRepository('spm_project_tasks').find({
@@ -99,7 +99,7 @@ export async function resolveStaffAccess(
     const project = model.toJSON() as Record<string, unknown>;
     const processCode = uidOf(project.process_code);
     const regionCode = uidOf(project.region_code);
-    const owns = uidOf(project.project_owner_id) === uid;
+    const owns = uidOf(project.project_owner_id) === uid || uidOf(project.project_deputy_owner_id) === uid;
     const processScope = Boolean(profile?.processSenior && processCode === profile.processCode);
     const regionScope = Boolean(
       profile?.regionSenior &&

@@ -18,6 +18,7 @@ import { Field, FormSection, State, Button, CanAccess } from '../ui';
 import { safeReturn, today, messageOf } from '../domain';
 import { S, eq } from './types';
 import type { Entity } from './types';
+import { SearchSelect } from '../SearchSelect';
 type V = Record<string, string | number | boolean | null>;
 type F = {
   name: string;
@@ -387,7 +388,7 @@ function Form({
                           onChange={(v) => form.setValue(f.name, v, { shouldDirty: true })}
                         />
                       ) : f.options ? (
-                        <select
+                        <SearchSelect
                           aria-label={f.label}
                           value={String(form.watch(f.name) ?? '')}
                           {...form.register(f.name, { required: f.required })}
@@ -398,7 +399,7 @@ function Form({
                               {label}
                             </option>
                       ))}
-                    </select>
+                    </SearchSelect>
                   ) : f.type === 'textarea' ? (
                     <textarea rows={4} {...form.register(f.name)} />
                   ) : (

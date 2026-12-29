@@ -45,6 +45,7 @@ import { S } from './system/types';
 import { Stakeholders, useStakeholderAccess } from './Stakeholders';
 import { RemainingDays } from './RemainingDays';
 import { useBusinessDay } from './use-business-day';
+import { SearchSelect } from './SearchSelect';
 
 const projectSections = [
   { key: 'overview', label: '项目概况' },
@@ -85,6 +86,7 @@ function Detail() {
     });
   const query = useRecord<Project>(R.projects, projectId, [
     'project_owner',
+    'project_deputy_owner',
     'project_type',
     'order',
     'request',
@@ -208,8 +210,14 @@ function Detail() {
             <section className="panel delivery-strip" aria-label="交付概况">
               <div>
                 <AclField resource={R.projects} action="get" field="project_owner">
-                  <span>项目负责人</span>
+                  <span>项目PM</span>
                   <Avatar person={p.project_owner} />
+                </AclField>
+              </div>
+              <div>
+                <AclField resource={R.projects} action="get" field="project_deputy_owner">
+                  <span>项目PM_副手</span>
+                  <Avatar person={p.project_deputy_owner} />
                 </AclField>
               </div>
               <div>
@@ -298,62 +306,37 @@ function Detail() {
 }
 function ProjectDates({ project: p }: { project: Project }) {
   const currentDay = useBusinessDay();
-  const hasActual = Boolean(p.actual_start_date || p.actual_end_date);
   const overdue = effectiveProjectState(p, currentDay) === 'overdue';
-  const plannedEnd = (
-    <AclField resource={R.projects} action="get" field="planned_end_date">
-      <strong className={overdue ? 'overdue' : ''}>
-        {dateLabel(p.planned_end_date)}
-      </strong>
-      <RemainingDays
-        plannedDate={p.planned_end_date}
-        status={p.project_status}
-        currentDay={currentDay}
-        className="ml-2"
-      />
-    </AclField>
-  );
   return (
-    <>
-      <div>
-        <span>{hasActual ? '计划起止' : '计划开始'}</span>
-        <div className="flex flex-wrap items-center gap-2">
-          <AclField resource={R.projects} action="get" field="start_date">
-            <strong>{dateLabel(p.start_date)}</strong>
-          </AclField>
-          {hasActual && <>至 {plannedEnd}</>}
+    <div className="project-delivery-dates" aria-label="项目计划与实际日期">
+      <AclField resource={R.projects} action="get" field="start_date">
+        <div className="project-date-item">
+          <span>计划开始日期</span>
+          <strong>{dateLabel(p.start_date)}</strong>
         </div>
-      </div>
-      {hasActual ? (
-        <div>
-          <span>
-            {p.actual_start_date && p.actual_end_date
-              ? '实际起止'
-              : p.actual_start_date
-                ? '实际开始'
-                : '实际结束'}
-          </span>
+      </AclField>
+      <AclField resource={R.projects} action="get" field="planned_end_date">
+        <div className="project-date-item">
+          <span>计划结束日期</span>
           <div className="flex flex-wrap items-center gap-2">
-            {p.actual_start_date && (
-              <AclField resource={R.projects} action="get" field="actual_start_date">
-                <strong>{dateLabel(p.actual_start_date)}</strong>
-              </AclField>
-            )}
-            {p.actual_start_date && p.actual_end_date && '至'}
-            {p.actual_end_date && (
-              <AclField resource={R.projects} action="get" field="actual_end_date">
-                <strong>{dateLabel(p.actual_end_date)}</strong>
-              </AclField>
-            )}
+            <strong className={overdue ? 'overdue' : ''}>{dateLabel(p.planned_end_date)}</strong>
+            <RemainingDays plannedDate={p.planned_end_date} status={p.project_status} currentDay={currentDay} />
           </div>
         </div>
-      ) : (
-        <div>
-          <span>计划结束</span>
-          {plannedEnd}
+      </AclField>
+      <AclField resource={R.projects} action="get" field="actual_start_date">
+        <div className="project-date-item">
+          <span>实际开始日期</span>
+          <strong>{p.actual_start_date ? dateLabel(p.actual_start_date) : '未填写'}</strong>
         </div>
-      )}
-    </>
+      </AclField>
+      <AclField resource={R.projects} action="get" field="actual_end_date">
+        <div className="project-date-item">
+          <span>实际结束日期</span>
+          <strong>{p.actual_end_date ? dateLabel(p.actual_end_date) : '未填写'}</strong>
+        </div>
+      </AclField>
+    </div>
   );
 }
 
@@ -788,7 +771,7 @@ function DocumentDialog({
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <div>
             <label style={labelStyle}>文档分类</label>
-            <select
+            <SearchSelect
               style={inputStyle}
               value={values.doc_category}
               onChange={(e) => setValues({ ...values, doc_category: e.target.value })}
@@ -798,7 +781,7 @@ function DocumentDialog({
                   {c}
                 </option>
               ))}
-            </select>
+            </SearchSelect>
           </div>
           <div>
             <label style={labelStyle}>版本</label>
@@ -811,7 +794,7 @@ function DocumentDialog({
           </div>
           <div>
             <label style={labelStyle}>状态</label>
-            <select
+            <SearchSelect
               style={inputStyle}
               value={values.status}
               onChange={(e) => setValues({ ...values, status: e.target.value })}
@@ -819,7 +802,7 @@ function DocumentDialog({
               <option value="draft">草稿</option>
               <option value="submitted">已提交</option>
               <option value="completed">已完成</option>
-            </select>
+            </SearchSelect>
           </div>
           <div>
             <label style={labelStyle}>提交日期</label>
@@ -832,7 +815,7 @@ function DocumentDialog({
           </div>
         </div>
         <label style={labelStyle}>所属工作包 *</label>
-        <select
+        <SearchSelect
           style={inputStyle}
           value={values.workPackageId}
           onChange={(e) => setValues({ ...values, workPackageId: e.target.value })}
@@ -843,7 +826,7 @@ function DocumentDialog({
               {p.title || String(p.id)}
             </option>
           ))}
-        </select>
+        </SearchSelect>
         <label style={labelStyle}>文档链接</label>
         <input
           style={inputStyle}

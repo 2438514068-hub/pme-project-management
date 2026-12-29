@@ -1,0 +1,276 @@
+/* Keep the original native control visible for its familiar styling. A transparent
+   combobox is layered over it, so the popup can be searchable without restyling
+   every form and filter in the application. */
+.search-select {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.search-select > select {
+  min-width: 0;
+}
+
+.search-select-hit {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: transparent;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.search-select-hit:disabled {
+  cursor: not-allowed;
+}
+
+.search-select-hit:focus-visible {
+  outline: none;
+}
+
+.search-select:focus-within > select {
+  border-color: var(--app-accent, #4f6ef7);
+  box-shadow: 0 0 0 3px var(--app-accent-soft, #e0e7ff);
+  outline: none;
+}
+
+.search-select-positioner {
+  z-index: 130;
+  /* Some drawers wrap their portal in a pointer-events-none layer. Restore
+     hit testing here so options remain clickable above the drawer content. */
+  pointer-events: auto;
+}
+
+.search-select-popover {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: max(230px, min(440px, var(--anchor-width, 240px)));
+  max-width: calc(100vw - 24px);
+  max-height: min(410px, calc(100vh - 24px));
+  padding: 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--app-surface, var(--popover, #fff));
+  color: var(--app-ink, var(--popover-foreground, #1e293b));
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.08);
+  font-family: inherit;
+}
+
+.search-select-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 9px;
+  border: 1px solid var(--app-border, #dbe2ea);
+  border-radius: 8px;
+  background: var(--app-surface, #fff);
+  color: var(--app-muted, #64748b);
+  cursor: text;
+}
+
+.search-select-search:focus-within {
+  border-color: var(--app-accent, #4f6ef7);
+  box-shadow: 0 0 0 3px var(--app-accent-soft, #e0e7ff);
+}
+
+.search-select-search > input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--app-ink, #1e293b);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.search-select-search > input:focus,
+.search-select-search > input:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+.search-select-search > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--app-muted, #64748b);
+  cursor: pointer;
+}
+
+.search-select-search > button:hover {
+  background: var(--app-bg, #f1f5f9);
+  color: var(--app-ink, #1e293b);
+}
+
+.search-select-search > button:focus-visible {
+  outline: 2px solid var(--app-accent, #4f6ef7);
+  outline-offset: 1px;
+}
+
+.search-select-count {
+  flex: none;
+  min-width: 20px;
+  color: var(--app-muted, #64748b);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.search-select-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(308px, 42vh);
+  padding: 1px 2px 1px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+.search-select-option {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-select-option > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.search-select-option > svg {
+  flex: none;
+  color: var(--app-accent, #4f6ef7);
+}
+
+.search-select-option.is-active {
+  background: var(--app-accent-soft, #eef2ff);
+  color: var(--app-accent-strong, #3730a3);
+}
+
+.search-select-option.is-selected {
+  font-weight: 600;
+}
+
+.search-select-option:disabled {
+  color: var(--app-muted, #94a3b8);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.search-select-empty {
+  padding: 18px 8px;
+  color: var(--app-muted, #64748b);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Containers that stretched native selects to the full form column. */
+.form-field > .search-select,
+.detail-section .field > .search-select,
+.editor-form .search-select,
+.staff-modal .form-field > .search-select,
+.dispatch-field > .search-select,
+.request-form .search-select {
+  width: 100%;
+  display: flex;
+}
+
+.form-field > .search-select > select,
+.detail-section .field > .search-select > select,
+.editor-form .search-select > select,
+.staff-modal .form-field > .search-select > select,
+.dispatch-field > .search-select > select,
+.request-form .search-select > select {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+
+/* Inline dashboard filters size themselves to the selected option. */
+.dashboard-filter label > .search-select,
+.dashboard-period > .search-select {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.dashboard-filter .search-select > select {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .dashboard-filter .dashboard-filter-fields > label > .search-select,
+  .dashboard-filter-fields label > .search-select {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .dashboard-filter .search-select > select {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .search-select-popover {
+    max-height: min(390px, calc(100vh - 20px));
+    padding: 7px;
+  }
+
+  .search-select-list {
+    max-height: min(270px, 36vh);
+  }
+
+  .search-select-option {
+    min-height: 38px;
+    font-size: 14px;
+  }
+}

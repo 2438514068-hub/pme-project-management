@@ -11,6 +11,7 @@ import { Plus, Check, X } from 'lucide-react';
 import { useRecords, useWrite } from './data';
 import { R, type Project, dateLabel } from './domain';
 import { Button, CanAccess, Section, State } from './ui';
+import { SearchSelect } from './SearchSelect';
 
 const RC = 'spm_change_requests';
 
@@ -258,13 +259,13 @@ function CreateChangeDialog({ project, onClose }: { project: Project; onClose: (
           说明变更类型、原因与影响，审批通过后自动更新项目的计划完成日期 / 预算，并记录变更前后值。
         </AlertDialogDescription>
         <label style={labelStyle}>变更类型</label>
-        <select style={inputStyle} value={type} onChange={(e) => setType(e.target.value)}>
+        <SearchSelect style={inputStyle} value={type} onChange={(e) => setType(e.target.value)}>
           {Object.entries(CHANGE_TYPES).map(([k, v]) => (
             <option key={k} value={k}>
               {v}
             </option>
           ))}
-        </select>
+        </SearchSelect>
         <label style={labelStyle}>变更标题</label>
         <input
           style={inputStyle}

@@ -9,6 +9,7 @@ import { R, today, messageOf, type Project } from '../domain';
 import { FormSection, Field, State, Button } from '../ui';
 import { useContributionAccess } from './contribution-access';
 import { S, eq, type Entity } from './types';
+import { SearchSelect } from '../SearchSelect';
 
 const fields = [
   ['target_value', '本项目贡献目标', 'textarea'],
@@ -103,10 +104,10 @@ export function ContributionForm({ projectId, id, saved }: {
               {id ? <p className="wide">关联 KPI：{existing?.kpi?.title || existing?.kpiId}</p> : (
                 <AclField resource={S.links} action="create" field="kpiId">
                   <Field label="关联 KPI" required>
-                    <select aria-label="关联 KPI" {...form.register('kpiId', { required: true })}>
+                    <SearchSelect aria-label="关联 KPI" {...form.register('kpiId', { required: true })}>
                       <option value="">请选择 KPI</option>
                       {options.map((k) => <option key={k.id} value={k.id}>{k.year} · {k.title}</option>)}
-                    </select>
+                    </SearchSelect>
                   </Field>
                 </AclField>
               )}

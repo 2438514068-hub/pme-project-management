@@ -18,6 +18,12 @@ export function normalizeDisplayFields(raw: unknown, fields: readonly DisplayFie
   return [...locked, ...new Set(raw.filter((key): key is string => typeof key === 'string' && allowed.has(key) && !locked.includes(key)))];
 }
 
+/** Upgrade views still using a prior default layout without altering a custom field selection. */
+export function upgradeDefaultDisplayFields(visible: string[], fields: readonly DisplayField[], priorDefaults: readonly string[]): string[] {
+  const prior = normalizeDisplayFields(priorDefaults, fields);
+  return visible.length === prior.length && visible.every((key, index) => key === prior[index]) ? defaultDisplayFields(fields) : visible;
+}
+
 export function displayFieldsStorageKey(userId: string | number | undefined, view: string): string | undefined {
   return userId == null || String(userId) === '' ? undefined : `sample-project-display-fields:v1:${encodeURIComponent(String(userId))}:${view}`;
 }

@@ -17,11 +17,12 @@ import { useBusinessDay } from './use-business-day';
 import { useStaffMe } from './staff-api';
 import { DashboardPeriodControls, selectedDateRange, type PeriodSelection } from './DashboardPeriodControls';
 import { DashboardPersonnel } from './DashboardPersonnel';
-import { DashboardRateChart, DashboardRing, DashboardTrend } from './DashboardCharts';
+import { DashboardRateChart, DashboardStatusChart, DashboardTrend } from './DashboardCharts';
 import './dashboard.css';
+import { SearchSelect } from './SearchSelect';
 
 const stateColors: Record<string, string> = {
-  todo: '#94a3b8', in_progress: '#6584eb', overdue: '#d26460', completed: '#259878', cancelled: '#c3b9d3',
+  todo: '#94a3b8', in_progress: '#5275d9', overdue: '#e0645a', completed: '#16866d', cancelled: '#a28bbb',
 };
 
 type Detail = { title: string; ids: string[]; context: string };
@@ -123,10 +124,10 @@ function Dashboard({ kind, day, period, onPeriodChange }: { kind: OverviewMetric
     <DashboardPeriodControls selection={period} day={day} onChange={onPeriodChange} />
     <div className="dashboard-filter">
       <div className="dashboard-filter-fields">
-        {!projects && canProcess && <label>任务制程<select aria-label="任务制程" value={process} onChange={e => setProcess(e.target.value)}><option value="">全部制程</option>{processes.map(value => <option key={value}>{value}</option>)}</select></label>}
-        {!projects && canRegion && <label>任务区域<select aria-label="任务区域" value={region} onChange={e => setRegion(e.target.value)}><option value="">全部区域</option>{regions.map(value => <option key={value}>{value}</option>)}</select></label>}
-        {canArchive && <label>项目范围<select aria-label="项目范围" value={archive} onChange={e => { setArchive(e.target.value); setProcess(''); setRegion(''); }}><option value="current">未归档项目</option><option value="all">全部项目（含归档）</option><option value="archived">已归档项目</option></select></label>}
-        {canPersonnel && <>{canDeputy && <label>人员归属<select aria-label="人员归属" value={effectiveAttribution} onChange={e => { setAttribution(e.target.value as PersonnelAttribution); setPerson(''); }}><option value="owner">负责人</option><option value="deputy">副手</option></select></label>}<label>查看人员<select aria-label="查看人员" value={selectedPerson} onChange={e => setPerson(e.target.value)}><option value="">全部人员</option>{selectedPerson && !selectedGroup && <option value={selectedPerson}>所选人员（当前无记录）</option>}{groups.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}</select></label></>}
+        {!projects && canProcess && <label>任务制程<SearchSelect aria-label="任务制程" value={process} onChange={e => setProcess(e.target.value)}><option value="">全部制程</option>{processes.map(value => <option key={value}>{value}</option>)}</SearchSelect></label>}
+        {!projects && canRegion && <label>任务区域<SearchSelect aria-label="任务区域" value={region} onChange={e => setRegion(e.target.value)}><option value="">全部区域</option>{regions.map(value => <option key={value}>{value}</option>)}</SearchSelect></label>}
+        {canArchive && <label>项目范围<SearchSelect aria-label="项目范围" value={archive} onChange={e => { setArchive(e.target.value); setProcess(''); setRegion(''); }}><option value="current">未归档项目</option><option value="all">全部项目（含归档）</option><option value="archived">已归档项目</option></SearchSelect></label>}
+        {canPersonnel && <>{canDeputy && <label>人员归属<SearchSelect aria-label="人员归属" value={effectiveAttribution} onChange={e => { setAttribution(e.target.value as PersonnelAttribution); setPerson(''); }}><option value="owner">负责人</option><option value="deputy">副手</option></SearchSelect></label>}<label>查看人员<SearchSelect aria-label="查看人员" value={selectedPerson} onChange={e => setPerson(e.target.value)}><option value="">全部人员</option>{selectedPerson && !selectedGroup && <option value={selectedPerson}>所选人员（当前无记录）</option>}{groups.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}</SearchSelect></label></>}
         {filtered && <button type="button" className="dashboard-clear" onClick={clearFilters}>清除筛选</button>}
       </div>
       <div className="dashboard-refresh"><span>统计日期 {day}</span><Button size="sm" variant="outline" disabled={query.isFetching || !canAnalyze} onClick={() => void Promise.all([staff.refetch(), query.refetch()])}><RefreshCw size={14} className={query.isFetching ? 'animate-spin' : ''} />刷新数据</Button></div>
@@ -137,39 +138,35 @@ function Dashboard({ kind, day, period, onPeriodChange }: { kind: OverviewMetric
           <div className="dashboard-rate-grid">
             <DashboardRateChart kind="completion" title={noun + '完成率'} count={stats.states.completed} total={stats.eligible}
               rate={stats.completionRate} note={'已完成 ' + stats.states.completed + ' / 有效 ' + stats.eligible}
-              color="#259878" onClick={() => showDetail(noun + '完成率', rows.filter(row => row.state !== 'cancelled'))} />
+              color="#16866d" onClick={() => showDetail(noun + '完成率', rows.filter(row => row.state !== 'cancelled'))} />
             <DashboardRateChart kind="onTime" title="按时完成率" count={canMeasure ? stats.delivery.onTime : 0} total={canMeasure ? stats.measured : 0}
               rate={canMeasure ? stats.onTimeRate : null} note={canMeasure ? '按时 ' + stats.delivery.onTime + ' / 可判定 ' + stats.measured : '实际完成日期不可读'}
-              color="#279ca6" onClick={() => showDetail('按时完成率', measured)} />
+              color="#287eb5" onClick={() => showDetail('按时完成率', measured)} />
           </div>
         </Section>
         <Section title={noun + '状态分布'}>
-          <div className="dashboard-distribution">
-            <DashboardRing className="dashboard-donut" total={stats.total} label={'合计 ' + stats.total + noun}
-              segments={taskDisplayStateKeys.map(state => ({ count: stats.states[state], color: stateColors[state] }))}>
-              <strong>{stats.total}</strong><small>{noun}总数</small>
-            </DashboardRing>
-            <div className="dashboard-state-list">{taskDisplayStateKeys.map(state => <button key={state} type="button" onClick={() => showDetail(label[state], rows.filter(row => row.state === state))}><i style={{ background: stateColors[state] }} /><span>{label[state]}</span><strong>{stats.states[state]}</strong><small>{stats.total ? Math.round(stats.states[state] / stats.total * 100) + '%' : '—'}</small></button>)}</div>
-          </div>
+          <DashboardStatusChart total={stats.total} noun={noun}
+            segments={taskDisplayStateKeys.map(state => ({ key:state, title:label[state], count:stats.states[state], color:stateColors[state] }))}
+            onDetail={key => showDetail(label[key as keyof typeof label], rows.filter(row => row.state === key))} />
         </Section>
       </div>
       <div className="metric-grid dashboard-metrics" id="overview-metrics" aria-label={noun + '指标'}>{metrics.map(renderMetric)}</div>
-      <Section title={noun + '交付趋势'} action={range ? <span className="dashboard-chart-period">{periodLabels[period.kind]} · 按计划到期分组</span> : <label className="dashboard-period">统计周期<select aria-label="趋势统计周期" value={months} onChange={event => setMonths(Number(event.target.value))}><option value={6}>近 6 个月</option><option value={12}>近 12 个月</option></select></label>}>
+      <Section title={noun + '交付趋势'} action={range ? <span className="dashboard-chart-period">{periodLabels[period.kind]} · 按计划到期分组</span> : <label className="dashboard-period">统计周期<SearchSelect aria-label="趋势统计周期" value={months} onChange={event => setMonths(Number(event.target.value))}><option value={6}>近 6 个月</option><option value={12}>近 12 个月</option></SearchSelect></label>}>
         <DashboardTrend trend={trend} rangeSelected={Boolean(range)} canMeasure={canMeasure} onDetail={showDetail} />
       </Section>
       {canPersonnel && <DashboardPersonnel groups={selectedPerson ? groups.filter(group => group.id === selectedPerson) : groups} selected={selectedPerson} day={day} canMeasure={canMeasure} noun={noun} attributionLabel={attributionLabel} onSelect={setPerson} onDetail={showDetail} />}
       <div className="dashboard-charts dashboard-lower">
         <Section title="交付质量分析">
           <div className="dashboard-quality-strip" role="img" aria-label={'已完成 ' + completed.length + ' 项，按时 ' + stats.delivery.onTime + '，超期 ' + stats.delivery.late + '，无法判定 ' + stats.delivery.unknown}>
-            {(['onTime','late','unknown'] as const).map(key => stats.delivery[key] > 0 && <i key={key} className={'bar-' + key.toLowerCase()} style={{ flex: stats.delivery[key] }} />)}
+            {(['onTime','late','unknown'] as const).map(key => stats.delivery[key] > 0 && <i key={key} className={'bar-' + key.toLowerCase()} style={{ flex: stats.delivery[key] }}>{stats.delivery[key] / completed.length >= .18 && <span>{rateLabel(stats.delivery[key] / completed.length * 100)}</span>}</i>)}
           </div>
           <div className="dashboard-quality">
-            {([{ key: 'onTime', title: '按时完成', color: 'green' }, { key: 'late', title: '超期完成', color: 'red' }, { key: 'unknown', title: '无法判定', color: 'amber' }] as const).map(item => <button type="button" key={item.key} className={'dashboard-quality-item tone-' + item.color} onClick={() => showDetail(item.title, completed.filter(row => deliveryClass(row, day) === item.key))}><div><span>{item.title}</span><strong>{stats.delivery[item.key]}</strong></div><small>{completed.length ? rateLabel(stats.delivery[item.key] / completed.length * 100) : '—'}</small></button>)}
+            {([{ key: 'onTime', title: '按时完成', color: 'green' }, { key: 'late', title: '超期完成', color: 'red' }, { key: 'unknown', title: '无法判定', color: 'amber' }] as const).map(item => <button type="button" key={item.key} className={'dashboard-quality-item tone-' + item.color} onClick={() => showDetail(item.title, completed.filter(row => deliveryClass(row, day) === item.key))}><div><span><i />{item.title}</span><strong>{stats.delivery[item.key]} <small>项</small></strong></div><span className="dashboard-progress"><i style={{width:completed.length ? stats.delivery[item.key] / completed.length * 100 + '%' : '0%'}} /></span><small>{completed.length ? rateLabel(stats.delivery[item.key] / completed.length * 100) : '—'}</small></button>)}
           </div>
-          <div className="dashboard-definition"><strong>指标口径</strong>{range && <p>所选时间按计划完成日期归属，缺少计划日期的记录不纳入；完成与逾期按当前状态统计，后续完成会更新历史周期指标。</p>}<p>完成率 = 已完成 ÷（总数 − 已取消）。按时完成率 = 实际完成日期不晚于计划日期的已完成记录 ÷ 两个日期均有效的已完成记录。日期缺失或实际日期在未来的记录归入无法判定。</p><p>逾期率 = 已逾期未结束 ÷ 全部未结束。无分母时显示 “—”。</p></div>
+          <details className="dashboard-definition"><summary>指标口径</summary>{range && <p>所选时间按计划完成日期归属，缺少计划日期的记录不纳入；完成与逾期按当前状态统计，后续完成会更新历史周期指标。</p>}<p>完成率 = 已完成 ÷（总数 − 已取消）。按时完成率 = 实际完成日期不晚于计划日期的已完成记录 ÷ 两个日期均有效的已完成记录。日期缺失或实际日期在未来的记录归入无法判定。</p><p>逾期率 = 已逾期未结束 ÷ 全部未结束。无分母时显示 “—”。</p></details>
         </Section>
         {(canProcess || canRegion) && <Section title="交付维度对比" action={<div className="dashboard-segment">{canProcess && <button type="button" aria-pressed={selectedDimension === 'process'} onClick={() => setDimension('process')}>制程</button>}{canRegion && <button type="button" aria-pressed={selectedDimension === 'region'} onClick={() => setDimension('region')}>区域</button>}</div>}>
-          {!breakdown.length ? <div className="dashboard-empty">暂无统计数据</div> : <div className="dashboard-compare"><div className="dashboard-compare-head"><span>{selectedDimension === 'process' ? '制程' : '区域'}</span><span>完成 / 有效</span><span>按时完成率</span></div>{breakdown.map(group => <button type="button" key={group.label} onClick={() => showDetail(group.label + ' · ' + noun, group.records)}><strong>{group.label}</strong><span><i className="dashboard-progress"><i style={{ width: (group.stats.completionRate || 0) + '%' }} /></i>{group.stats.states.completed}/{group.stats.eligible}</span><b>{canMeasure ? rateLabel(group.stats.onTimeRate) : '—'}</b></button>)}</div>}
+          {!breakdown.length ? <div className="dashboard-empty">暂无统计数据</div> : <div className="dashboard-compare"><div className="dashboard-compare-head"><span>{selectedDimension === 'process' ? '制程' : '区域'}</span><span>完成率</span><span>按时完成率</span></div>{breakdown.map(group => <button type="button" key={group.label} onClick={() => showDetail(group.label + ' · ' + noun, group.records)}><strong>{group.label}</strong><span className="dashboard-compare-value"><span><b>{rateLabel(group.stats.completionRate)}</b><small>{group.stats.states.completed}/{group.stats.eligible}</small></span><i className="dashboard-progress"><i style={{ width: (group.stats.completionRate || 0) + '%' }} /></i></span><span className="dashboard-compare-value dashboard-compare-ontime"><span><b>{canMeasure ? rateLabel(group.stats.onTimeRate) : '—'}</b><small>{canMeasure ? group.stats.delivery.onTime+'/'+group.stats.measured : '—'}</small></span><i className="dashboard-progress"><i style={{ width: (canMeasure ? group.stats.onTimeRate || 0 : 0) + '%' }} /></i></span></button>)}</div>}
         </Section>}
       </div>
 

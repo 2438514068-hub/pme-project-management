@@ -20,6 +20,7 @@ import {
 import type { Values } from './policy';
 import { canAccessTask, canManageProject, isTaskOwner } from './owner-access';
 import type { StaffAccess } from './owner-access';
+import { synchronizeActualWorkDates } from './actual-work-dates';
 
 type Permissions = {
   admin(ctx: Context): boolean;
@@ -252,8 +253,8 @@ export class ProjectSystemService {
       }
     }
   }
-  private validateProject(v: Values) {
-    validateProjectValues(v);
+  private validateProject(v: Values, old: Values) {
+    validateProjectValues(v, old);
   }
   private evidenceIds(model: Model) {
     const ids: string[] = [];
@@ -363,11 +364,14 @@ export class ProjectSystemService {
   }
   private async guard(ctx: Context, next: () => Promise<void>) {
     const { resourceName } = ctx.action;
+    const action = ctx.action.actionName;
+    if (resourceName === 'spm_projects.project_deputy_owner' && MUTATIONS.has(action)) {
+      this.fail('Project PM deputy must be changed in Dispatch Management', 409);
+    }
     const resource = ctx.permission?.resourceName || resourceName;
     const direct = new Set(['spm_projects', 'spm_project_tasks', 'spm_project_milestones', 'spm_project_members', 'spm_task_comments']);
     if (resource !== EVIDENCE_FILES && !RESOURCES.has(resource) && !direct.has(resource)) return next();
     if (!ctx.state.currentUser) ctx.throw(401);
-    const action = ctx.action.actionName;
     const uid = idOf(ctx.state.currentUser.id);
     const access = this.permissions.scope(ctx);
     if (!access.profile?.active || !access.profile.userId) this.fail('An active personnel record is required', 403);
@@ -395,15 +399,16 @@ export class ProjectSystemService {
         if (!same(before.owner_id, uid)) this.fail('Only the milestone owner may edit directly; other users must submit an approval request', 409);
       }
     }
-    
+
     if (this.permissions.admin(ctx) && !(resource === 'spm_project_tasks' && action === 'create')) {
       if (resource === 'spm_projects' && action === 'update') {
-        const values = valuesOf((ctx.action.params as { values?: Values }).values);
-        assertColumns(values, PROJECT_COLUMNS);
-        this.validate(values, true);
-        this.validateProject(values);
-        await this.assertEvidenceInScope(ctx, values);
+        const input = valuesOf((ctx.action.params as { values?: Values }).values);
+        assertColumns(input, PROJECT_COLUMNS);
         const old = await this.record('spm_projects', (ctx.action.params as { filterByTk?: unknown }).filterByTk);
+        const values = synchronizeActualWorkDates('project', old, input);
+        this.validate(values, true);
+        this.validateProject(values, old);
+        await this.assertEvidenceInScope(ctx, values);
         await this.assertProjectCompletion(values, old);
         ctx.action.params.values = values;
       }
@@ -476,10 +481,11 @@ export class ProjectSystemService {
       const project = old;
       if (!(await this.permissions.manage(ctx, project))) this.fail('Only the project owner can manage this project', 403);
       assertColumns(v, PROJECT_COLUMNS);
-      await this.assertEvidenceInScope(ctx, v);
-      this.validate(v, true); this.validateProject(v);
-      await this.assertProjectCompletion(v, project);
-      params.values = v;
+      const values = synchronizeActualWorkDates('project', project, v);
+      await this.assertEvidenceInScope(ctx, values);
+      this.validate(values, true); this.validateProject(values, project);
+      await this.assertProjectCompletion(values, project);
+      params.values = values;
       return next();
     }
     if (resource === 'spm_kpis') {

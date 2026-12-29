@@ -40,8 +40,10 @@ import { FileUploadField } from '@/extensions/nocobase-file-upload/file-upload-f
 import { normalizeFileFieldValue } from '@/extensions/nocobase-file-upload/form-value';
 import type { NocoBaseFileRecord } from '@/extensions/nocobase-file-upload/types';
 import { PersonSelect } from './PersonSelect';
+import { linkedActualDateFields } from './work-actual-dates';
 import { workflowApi } from './workflow-api';
 import { useStaffMe } from './staff-api';
+import { SearchSelect } from './SearchSelect';
 type Values = Record<string, unknown>;
 type MilestoneDraft = {
   key: string;
@@ -172,9 +174,9 @@ function EditorForm({
       spec.resource,
       spec.id,
       projectKind
-        ? ['project_type', 'project_owner', ...(spec.id ? ['completion_evidence'] : [])]
+        ? ['project_type', 'project_owner', 'project_deputy_owner', ...(spec.id ? ['completion_evidence'] : [])]
         : spec.kind === 'task'
-          ? [...evidenceFields, 'milestones']
+          ? [...evidenceFields, 'milestones', 'task_owner', 'deputy_owner']
           : [...evidenceFields, 'task']
     );
   const sourceTask = useRecord<Task>(R.tasks, spec.kind === 'milestone' ? params.taskId : undefined);
@@ -255,6 +257,7 @@ function EditorForm({
         if (spec.kind === 'acceptance') {
           values.project_status = 'completed';
           values.project_progress = 100;
+          Object.assign(values, linkedActualDateFields('project', values, 'project_status', today()));
         }
       } else {
         values.completion_evidence = normalizeFileFieldValue(
@@ -301,6 +304,12 @@ function EditorForm({
   }, [sourceTask.data, spec.kind, spec.id, form]);
   const action = spec.id ? 'update' : 'create';
   const evidenceWritable = can({ resource: 'spm_work_evidence_files', action: 'create' });
+  const completedTask = spec.kind === 'task' && (record.data?.data as Task | undefined)?.task_status === 'completed';
+  function linkDateField(name: string, value: unknown) {
+    if (!projectKind && spec.kind !== 'task') return;
+    const changes = linkedActualDateFields(projectKind ? 'project' : 'task', { ...form.getValues(), [name]:value }, name, today(), completedTask);
+    for (const [field, next] of Object.entries(changes)) form.setValue(field, next, { shouldDirty:true });
+  }
   function protectTaskField(name: string, content: ReactNode) {
     if (
       spec.kind === 'task' &&
@@ -340,7 +349,7 @@ function EditorForm({
             />
           ) : (
             <input
-              {...form.register(name, { required: required ? '请填写' + label : false })}
+              {...form.register(name, { required: required ? '请填写' + label : false, onChange:event => linkDateField(name,event.target.value) })}
               type={type}
               placeholder={placeholder}
               max={max}
@@ -363,8 +372,8 @@ function EditorForm({
       name,
       <AclField resource={spec.resource} action={action} field={name} key={name}>
         <Field label={label} required={required}>
-          <select
-            {...form.register(name, { required: required ? '请选择' + label : false, onChange })}
+          <SearchSelect
+            {...form.register(name, { required: required ? '请选择' + label : false, onChange:event => { onChange?.(); linkDateField(name,event.target.value); } })}
             value={String(form.watch(name) ?? '')}
           >
             <option value="">请选择{label}</option>
@@ -373,7 +382,7 @@ function EditorForm({
                 {l}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         </Field>
       </AclField>
     );
@@ -404,6 +413,9 @@ function EditorForm({
     );
   }
   function person(name: string, label: string) {
+    const taskAssignment = spec.kind === 'task' && ['task_owner_id','deputy_owner_id'].includes(name);
+    const task = taskAssignment ? record.data?.data as Task | undefined : undefined;
+    const existing = name === 'task_owner_id' ? task?.task_owner : task?.deputy_owner;
     return protectTaskField(
       name,
       <AclField resource={spec.resource} action={action} field={name}>
@@ -411,6 +423,10 @@ function EditorForm({
           <PersonSelect
             label={label}
             value={form.watch(name) as string | number | null}
+            rosterOnly={name !== 'employee_id'}
+            excludeId={taskAssignment ? form.watch(name === 'task_owner_id' ? 'deputy_owner_id' : 'task_owner_id') as string | number | null : undefined}
+            currentName={existing?.nickname || existing?.username}
+            required={taskAssignment && name === 'task_owner_id' && (!spec.id || Boolean(dirtyFields[name]))}
             onChange={(value) => form.setValue(name, value, { shouldDirty: true })}
           />
         </Field>
@@ -431,6 +447,10 @@ function EditorForm({
       return;
     }
     if (spec.kind === 'task' || spec.kind === 'milestone') {
+      if (completedTask && dirtyFields.completed_date && !values.completed_date) {
+        form.setError('root', {message:'已完成任务可以修正实际结束日期，但不能清空结束日期。'});
+        return;
+      }
       if (!evidenceWritable && evidenceFields.some((name) => dirtyFields[name])) {
         form.setError('root', { message: '附件写入暂不可用，请刷新后检查附件再保存。' });
         return;
@@ -467,6 +487,7 @@ function EditorForm({
             ...dirtyFields,
             project_status: true,
             project_progress: true,
+            actual_start_date: true,
             actual_end_date: true,
           }
         : dirtyFields;
@@ -627,13 +648,13 @@ function EditorForm({
                     'projectTypeId',
                     '项目类型',
                     Object.fromEntries((types.data?.data || []).map((x) => [String(x.id), x.name])),
-                    true
+                    !spec.id
                   )}
                   {select('process_code', '制程', processOptions, true)}
                   {select('region_code', '区域', regionOptions, !spec.id)}
                   {input('project_source', '项目来源')}
                   {input('budget_amount', '预算金额', { type: 'number', min: 0, step: '0.01' })}
-                  <Field label="项目负责人">
+                  <Field label="项目PM">
                     <input
                       readOnly
                       value={
@@ -642,6 +663,9 @@ function EditorForm({
                         (spec.id ? '待安排' : '由派发管理分配')
                       }
                     />
+                  </Field>
+                  <Field label="项目PM_副手">
+                    <input readOnly value={(record.data?.data as Project | undefined)?.project_deputy_owner?.nickname || (record.data?.data as Project | undefined)?.project_deputy_owner?.username || '待安排'} />
                   </Field>
                 </FormSection>
                 <FormSection title="状态与进度" columns={4}>
@@ -667,8 +691,9 @@ function EditorForm({
                 <FormSection title="交付计划" columns={4}>
                   {input('start_date', '计划开始日期', { type: 'date' })}
                   {input('planned_end_date', '计划结束日期', { type: 'date' })}
-                  {input('actual_start_date', '实际开始日期', { type: 'date' })}
-                  {input('actual_end_date', '实际结束日期', { type: 'date' })}
+                  {input('actual_start_date', '实际开始日期', { type: 'date', max:today() })}
+                  {input('actual_end_date', '实际结束日期', { type: 'date', max:today() })}
+                  <p className="form-help wide">进行中自动补开始日期，已完成自动补结束日期。手动填写实际日期会联动项目状态。</p>
                 </FormSection>
                 <FormSection title="内容与验收">
                   {input('project_background', '项目背景', { type: 'textarea' })}
@@ -678,7 +703,7 @@ function EditorForm({
                 </FormSection>
                 <FormSection title="完成依据">
                   <p className="form-help wide">
-                    将项目设为已完成时，必须填写实际结束日期并上传至少一项完成佐证。
+                    将项目设为已完成时自动补实际结束日期，须上传至少一项完成佐证。
                   </p>
                   {fileField('completion_evidence', '完成佐证附件', R.projects)}
                 </FormSection>
@@ -687,9 +712,10 @@ function EditorForm({
             {spec.kind === 'acceptance' && (
               <FormSection title="验收信息">
                 <p className="form-help wide">
-                  确认通过后填写实际完成日期并上传至少一项完成佐证，项目将记为已完成，进度更新为 100%。
+                    实际日期已自动补齐，可按真实发生日期调整；上传至少一项完成佐证后确认验收。
                 </p>
-                {input('actual_end_date', '实际完成日期', {
+                {input('actual_start_date', '实际开始日期', {type:'date',max:today()})}
+                {input('actual_end_date', '实际结束日期', {
                   type: 'date',
                   required: true,
                   max: today(),
@@ -715,22 +741,23 @@ function EditorForm({
                     )}
                   {select('process_code', '制程', processOptions, true)}
                   {select('region_code', '区域', regionOptions, true)}
-                  {select('task_status', '任务状态', taskStates, true)}
+                  {select('task_status', '任务状态', completedTask ? {completed:taskStates.completed} : taskStates, true)}
                   {select('priority_level', '重要紧急程度', priorities, true)}
                 </FormSection>
                 <FormSection title="人员分工" columns={2}>
                   {person('task_owner_id', '任务负责人')}
-                  {person('deputy_owner_id', '任务负责人副手')}
+                  {person('deputy_owner_id', '任务负责人_副手')}
                 </FormSection>
                 <FormSection title="执行计划" columns={4}>
                   {input('start_date', '计划开始时间', { type: 'date' })}
                   {input('due_date', '计划完成日期', { type: 'date' })}
                   {input('actual_start_date', '实际开始日期', { type: 'date', max: today() })}
                   {input('completed_date', '实际完成日期', { type: 'date', max: today() })}
+                  <p className="form-help wide">状态与实际日期自动联动，日期可按真实发生情况修正；任务字段在审批通过后生效。</p>
                 </FormSection>
                 <FormSection title="任务佐证" columns={1}>
                   <p className="form-help wide">
-                    申请将任务设为已完成时，须填写实际完成日期并上传至少一项完成佐证；佐证随申请审批通过后生效。
+                    首次申请完成任务时自动补实际完成日期，须上传至少一项完成佐证；实际日期和佐证随审批通过后生效。
                   </p>
                   {fileField('completion_evidence', '完成佐证附件', R.tasks)}
                   {fileField('progress_evidence', '进度佐证附件', R.tasks)}
@@ -794,14 +821,14 @@ function EditorForm({
                           />
                         </Field>
                         <Field label={`里程碑 ${index + 1} 节点状态`}>
-                          <select
+                          <SearchSelect
                             value={draft.status}
                             onChange={(e) => updateMilestoneDraft(draft.key, 'status', e.target.value)}
                           >
                             {Object.entries(milestoneStates).map(([key, label]) => (
                               <option key={key} value={key}>{label}</option>
                             ))}
-                          </select>
+                          </SearchSelect>
                         </Field>
                         <Field label={`里程碑 ${index + 1} 责任人`}>
                           <PersonSelect

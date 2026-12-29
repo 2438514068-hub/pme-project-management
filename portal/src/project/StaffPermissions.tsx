@@ -54,6 +54,7 @@ import {
   staffRoleLabels,
 } from './staff-format';
 import './staff-permissions.css';
+import { SearchSelect } from './SearchSelect';
 
 const PAGE_SIZE = 15;
 const STAFF_KEY = ['project-app', 'staff-permissions'];
@@ -336,28 +337,28 @@ function StaffManager({ me }: { me: StaffMe }) {
               </button>
             )}
           </label>
-          <select aria-label="按制程筛选" value={processCode} onChange={(event) => { setProcessCode(event.target.value); setPage(1); }}>
+          <SearchSelect aria-label="按制程筛选" value={processCode} onChange={(event) => { setProcessCode(event.target.value); setPage(1); }}>
             <option value="">全部制程</option>
             {(recordOptions.processes.length ? recordOptions.processes : Object.keys(processLabels)).map((code) => (
               <option key={code} value={code}>{processLabels[code] || code}</option>
             ))}
-          </select>
-          <select aria-label="按区域筛选" value={regionCode} onChange={(event) => { setRegionCode(event.target.value); setPage(1); }}>
+          </SearchSelect>
+          <SearchSelect aria-label="按区域筛选" value={regionCode} onChange={(event) => { setRegionCode(event.target.value); setPage(1); }}>
             <option value="">全部区域</option>
             {(recordOptions.regions.length ? recordOptions.regions : Object.keys(regionLabels)).map((code) => (
               <option key={code} value={code}>{regionLabels[code] || code}</option>
             ))}
-          </select>
-          <select aria-label="按身份筛选" value={role} onChange={(event) => { setRole(event.target.value); setStatus(''); setPage(1); }}>
+          </SearchSelect>
+          <SearchSelect aria-label="按身份筛选" value={role} onChange={(event) => { setRole(event.target.value); setStatus(''); setPage(1); }}>
             {staffRoleFilters.map((item) => (
               <option key={item.value} value={item.value}>{item.label}</option>
             ))}
-          </select>
-          <select aria-label="按启用状态筛选" value={status} onChange={(event) => { setStatus(event.target.value); setRole(''); setPage(1); }}>
+          </SearchSelect>
+          <SearchSelect aria-label="按启用状态筛选" value={status} onChange={(event) => { setStatus(event.target.value); setRole(''); setPage(1); }}>
             <option value="">全部状态</option>
             <option value="active">启用</option>
             <option value="disabled">停用</option>
-          </select>
+          </SearchSelect>
           {hasFilter && (
             <button type="button" className="staff-clear-filter" onClick={clearFilters}>
               清除筛选
@@ -641,24 +642,24 @@ function StaffEditorDialog({
             <input value={form.employeeNo} maxLength={64} placeholder="例如 2438514068" onChange={(event) => set('employeeNo', event.target.value)} />
           </Field>
           <Field label="制程" required>
-            <select value={form.processCode} onChange={(event) => set('processCode', event.target.value)}>
+            <SearchSelect value={form.processCode} onChange={(event) => set('processCode', event.target.value)}>
               <option value="">请选择制程</option>
               {options.processes.map((code) => <option key={code} value={code}>{processLabels[code] || code}</option>)}
-            </select>
+            </SearchSelect>
           </Field>
           <Field label="区域" required>
-            <select value={form.regionCode} onChange={(event) => set('regionCode', event.target.value)}>
+            <SearchSelect value={form.regionCode} onChange={(event) => set('regionCode', event.target.value)}>
               <option value="">请选择区域</option>
               {options.regions.map((code) => <option key={code} value={code}>{regionLabels[code] || code}</option>)}
-            </select>
+            </SearchSelect>
           </Field>
           <Field label="关联登录账号" wide>
-            <select aria-label="关联登录账号" value={form.userId || ''} onChange={(event) => set('userId', event.target.value || null)}>
+            <SearchSelect aria-label="关联登录账号" value={form.userId || ''} onChange={(event) => set('userId', event.target.value || null)}>
               <option value="">暂不关联账号</option>
               {options.users.map((account) => (
                 <StaffAccountChoice key={account.id} account={account} currentId={record?.id || ''} />
               ))}
-            </select>
+            </SearchSelect>
           </Field>
         </div>
         <p className="staff-field-hint">登录账号必须先由系统管理员在用户管理中创建。一个账号只能关联一位人员；未关联账号或已停用的人员无法登录门户。</p>

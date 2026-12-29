@@ -248,10 +248,10 @@ function TaskContent({ task: t }: { task: Task }) {
             <TaskDeadline task={t} />
           </TaskField>
           <TaskField field="actual_start_date" label="实际开始">
-            {t.actual_start_date && dateLabel(t.actual_start_date)}
+            {t.actual_start_date ? dateLabel(t.actual_start_date) : '未填写'}
           </TaskField>
           <TaskField field="completed_date" label="实际完成">
-            {t.completed_date && dateLabel(t.completed_date)}
+            {t.completed_date ? dateLabel(t.completed_date) : '未填写'}
           </TaskField>
           {t.task_progress != null && (
             <TaskField field="task_progress" label="执行进度">{taskProgressLabel(t)}</TaskField>
@@ -263,7 +263,7 @@ function TaskContent({ task: t }: { task: Task }) {
         </div>
         <div className="work-grid people-grid mt-4 border-t pt-4">
           <TaskField field="task_owner_id" label="任务负责人"><Avatar person={t.task_owner} /></TaskField>
-          <TaskField field="deputy_owner_id" label="任务负责人副手"><Avatar person={t.deputy_owner} /></TaskField>
+          <TaskField field="deputy_owner_id" label="任务负责人_副手"><Avatar person={t.deputy_owner} /></TaskField>
         </div>
         {t.sample_blocker?.trim() && (
           <AclField resource={R.tasks} action="get" field="sample_blocker">

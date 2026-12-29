@@ -4,6 +4,7 @@ import { useRecords, useWrite } from './data';
 import { RQ, type ProjectType, type StageTemplate } from './w1';
 import { Button, Field, PageTitle, Section, State } from './ui';
 import { messageOf } from './domain';
+import { SearchSelect } from './SearchSelect';
 
 interface TypeForm {
   name: string;
@@ -259,7 +260,7 @@ export default function ProjectTypes() {
             : '')
         }
         action={
-          <select
+          <SearchSelect
             className="filter-select"
             aria-label="选择项目类型"
             value={selectedType}
@@ -275,7 +276,7 @@ export default function ProjectTypes() {
                 {t.name}
               </option>
             ))}
-          </select>
+          </SearchSelect>
         }
       >
         <div className="w1-template-form">

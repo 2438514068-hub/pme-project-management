@@ -19,6 +19,10 @@
 | plugins/plugin-sample-teams/ | 项目、任务、人员、派发、审批及干系人等服务端逻辑 |
 | plugins/plugin-department-workspace/ | 部门工作区及访问范围插件 |
 
+## 完整部署与更新
+
+已有 NocoBase 2.4.0-alpha.20 + MySQL 8.0 底座的用户可下载[完整迁移包](migration/README.md)。包内包含源码、编译资源、公开演示数据及部署说明，支持已有账号密码保留。
+
 ## 开发环境
 
 当前代码基于 NocoBase 2.4.0-alpha.24 和 Portal SDK 2.1.x 开发。需要一个已经配置相应项目、任务、里程碑等业务集合和角色 ACL 的 NocoBase 2.x 实例。插件源码中的迁移和测试模型提供部分业务模型参考。完整业务数据库及实例 ACL 配置需自行建立。

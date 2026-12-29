@@ -1036,6 +1036,14 @@
   font-variant-numeric: tabular-nums;
   color: var(--app-muted);
 }
+.project-card-dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  flex: 1 1 100%;
+}
+.project-card-dates > div { display: grid; gap: 4px; min-width: 0; }
+.project-card-dates strong { color: var(--app-ink); font-size: .82rem; font-weight: 550; }
 .blocker-chip {
   font-size: 9px;
   color: var(--app-warning);
@@ -3169,7 +3177,7 @@ button:disabled {
 .project-heading > div > div, .project-heading .title-actions { flex-wrap: wrap; }
 .delivery-strip {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.4fr 1.4fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-bottom: 20px;
   border-inline-start: 3px solid var(--app-accent);
   background: linear-gradient(105deg, color-mix(in srgb, var(--app-accent) 5%, var(--app-surface)), var(--app-surface) 65%);
@@ -3184,6 +3192,18 @@ button:disabled {
   font-variant-numeric: tabular-nums;
 }
 .delivery-strip > div + div { border-inline-start: 1px solid var(--app-border); }
+.delivery-strip > .project-delivery-dates {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  padding: 14px 20px;
+  border-inline-start: 0;
+  border-top: 1px solid var(--app-border);
+}
+.project-date-item { display: grid; align-content: start; gap: 6px; min-width: 0; padding: 0 12px; }
+.project-date-item:first-child { padding-inline-start: 0; }
+.project-date-item + .project-date-item { border-inline-start: 1px solid var(--app-border); }
+.project-date-item > span { color: var(--app-muted); font-size: .78rem; }
 .delivery-strip strong { font-weight: 550; }
 .delivery-strip .progress-wrap { min-height: 24px; }
 .delivery-strip .progress-track, .project-card .progress-track { height: 6px; }
@@ -3253,6 +3273,8 @@ button:disabled {
   .delivery-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .delivery-strip > div:nth-child(odd) { border: 0; }
   .delivery-strip > div { padding: 12px 15px; }
+  .delivery-strip > div:nth-child(3) { grid-column: 1 / -1; border-top: 1px solid var(--app-border); }
+  .delivery-strip > .project-delivery-dates { padding: 12px 15px; }
 }
 @media (max-width: 640px) {
   .work-grid.people-grid { grid-template-columns: 1fr; }
@@ -3264,6 +3286,9 @@ button:disabled {
   .work-evidence { grid-template-columns: 1fr; gap: 0; }
   .delivery-strip > div:nth-child(n+3) { grid-column: 1 / -1; border: 0; border-top: 1px solid var(--app-border); }
   .delivery-strip > div:nth-child(n+3) strong { font-size: .84rem; }
+  .delivery-strip > .project-delivery-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .project-date-item { padding: 0; }
+  .project-date-item + .project-date-item { border-inline-start: 0; }
   .milestone-list article { position: relative; }
   .milestone-list article .milestone-icon { display: none; }
   .milestone-list article > button { position: absolute; top: 12px; right: 4px; }

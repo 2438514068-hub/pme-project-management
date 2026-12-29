@@ -12,6 +12,7 @@ import {
   type EmployeeChoice,
   type DirectoryPermissions,
 } from './directory';
+import { SearchSelect } from './SearchSelect';
 export function DirectoryPicker({
   disabled,
   onSelected,
@@ -125,7 +126,7 @@ export function DirectoryPicker({
             }
           }}
         />
-        <select
+        <SearchSelect
           aria-label="集团目录搜索方式"
           value={mode}
           onChange={(e) => setMode(e.target.value)}
@@ -134,7 +135,7 @@ export function DirectoryPicker({
           <option value="auto">自动识别</option>
           <option value="name">姓名</option>
           <option value="number">完整工号</option>
-        </select>
+        </SearchSelect>
         <Button
           type="button"
           size="sm"

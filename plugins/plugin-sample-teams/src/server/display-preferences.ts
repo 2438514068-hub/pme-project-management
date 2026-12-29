@@ -4,7 +4,7 @@ import { QueryTypes } from 'sequelize';
 import { TeamError, valuesOf } from './policy';
 
 const table = 'spm_user_display_preferences';
-const projectFields = ['name', 'status', 'owner', 'progress', 'end', 'remaining', 'priority', 'number', 'location', 'type', 'source', 'objective', 'background', 'benefit', 'budget', 'start', 'plannedEnd', 'actualStart', 'actualEnd'];
+const projectFields = ['name', 'status', 'owner', 'deputy', 'progress', 'end', 'remaining', 'priority', 'number', 'location', 'type', 'source', 'objective', 'background', 'benefit', 'budget', 'start', 'plannedEnd', 'actualStart', 'actualEnd'];
 const taskFields = ['name', 'owner', 'deputy', 'milestone', 'location', 'node-date', 'node-remaining', 'task-date', 'task-remaining', 'project', 'blocker', 'priority', 'status', 'progress', 'description', 'benefit', 'start', 'actual-start', 'completed'];
 const viewFields = new Map<string, readonly string[]>([
   ['stakeholders', ['name','employeeNo','department','process','region','category','roles','tasks','milestones','duty','expectation','remark']],

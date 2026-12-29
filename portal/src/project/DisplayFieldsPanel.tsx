@@ -34,7 +34,7 @@ export function DisplayFieldsPanel({ fields, visible, onChange, disabled, syncEr
   return <div className="task-filter-controls">
     <Popover open={open} onOpenChange={next => { if (saving) return; setOpen(next); setDragged(undefined); if (next) setDraft(visible); }}>
       <PopoverTrigger render={<Button type="button" size="sm" variant="outline" disabled={disabled} className={custom ? 'list-sort-active' : undefined} />}>
-        <Columns3 size={15} aria-hidden />显示字段{custom ? `（${visible.length}）` : ''}
+        <Columns3 size={15} aria-hidden /><span className="toolbar-control-label">显示字段{custom && <span className="toolbar-control-count">（{visible.length}）</span>}</span>
       </PopoverTrigger>
       <PopoverContent align="start" positionerClassName="record-preference-positioner" className="task-filter-popover display-fields-popover">
         <PopoverHeader><PopoverTitle>显示字段</PopoverTitle><span>勾选要显示的字段，拖动调整顺序。设置仅对本人有效，并跟随账号跨设备同步。</span></PopoverHeader>
